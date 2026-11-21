@@ -1,0 +1,60 @@
+.floating-button {
+  position: fixed;
+  z-index: 20;
+  right: max(1rem, env(safe-area-inset-right));
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-header);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px #0f172a12;
+}
+.floating-auxiliary {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+:root[data-back-top-visible="true"] .floating-auxiliary {
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
+}
+.back-to-top {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.5rem);
+  transition:
+    opacity var(--motion-menu),
+    transform var(--motion-menu),
+    visibility var(--motion-menu),
+    background var(--motion-fast);
+}
+:root[data-back-top-visible="true"] .back-to-top {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.reading-toolbar {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transition:
+    transform var(--motion-menu),
+    background var(--motion-fast);
+}
+:root[data-back-top-visible="true"] .reading-toolbar {
+  transform: translateY(-3rem);
+}
+.js[data-footer-visible] .floating-button {
+  opacity: 0;
+  visibility: hidden;
+}
+.js:is(.keyboard-open, .editing) :is(.reading-toolbar, .back-to-top) {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .floating-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    right: 1.5rem;
+  }
+  .js .reading-toolbar {
+    display: none;
+  }
+}

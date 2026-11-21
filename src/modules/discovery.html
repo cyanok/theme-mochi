@@ -1,0 +1,50 @@
+<th:block th:fragment="discovery">
+  <th:block
+    th:if="${theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'categories')}"
+    th:with="categories=${categoryFinder.listAsTree()}"
+    ><section class="panel category-panel" th:if="${not #lists.isEmpty(categories)}">
+      <div class="panel-heading">
+        <h2 th:text="#{reading.categories}"></h2>
+        <a th:href="@{/categories}" th:text="#{taxonomy.all}"></a>
+      </div>
+      <ul class="category-list">
+        <li th:each="category, iter : ${categories}" th:if="${iter.index < 5}">
+          <a th:href="@{${category.status.permalink}}" th:title="${category.spec.displayName}"
+            ><span th:text="${category.spec.displayName}"></span
+            ><span
+              class="category-count"
+              th:text="${postFinder.list({page:1,size:1,categoryName:category.metadata.name}).total}"
+            ></span
+          ></a>
+        </li>
+      </ul></section
+  ></th:block>
+  <th:block
+    th:if="${theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'tags')}"
+    th:with="tags=${tagFinder.listAll()}"
+    ><section class="panel tag-panel" th:if="${not #lists.isEmpty(tags)}">
+      <div class="panel-heading">
+        <h2 th:text="#{reading.tags}"></h2>
+        <a th:href="@{/tags}" th:text="#{taxonomy.all}"></a>
+      </div>
+      <ul class="tag-cloud" id="home-tags" data-tag-cloud>
+        <li th:each="tag : ${tags}">
+          <a
+            th:href="@{${tag.status.permalink}}"
+            th:title="${tag.spec.displayName}"
+            th:text="${tag.spec.displayName}"
+          ></a>
+        </li>
+      </ul>
+      <button
+        class="tag-toggle"
+        hidden
+        type="button"
+        data-tag-toggle
+        aria-controls="home-tags"
+        aria-expanded="false"
+        th:data-expand-label="#{taxonomy.expand}"
+        th:data-collapse-label="#{taxonomy.collapse}"
+      ></button></section
+  ></th:block>
+</th:block>

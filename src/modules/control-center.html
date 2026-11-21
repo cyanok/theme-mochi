@@ -1,0 +1,117 @@
+<template
+  th:fragment="resources"
+  id="mc-resources"
+  th:data-moments="${pluginFinder.available('PluginMoments', '>=1.19.0')}"
+  th:data-comment-next="${pluginFinder.available('PluginCommentNext', '>=1.1.1')}"
+  th:data-comments="${site.comment?.enable == true}"
+  th:data-comment-widget="${haloCommentEnabled}"
+  th:data-archives-path="${site.routes?.archivesUri ?: '/archives'}"
+  th:data-title="#{center.title}"
+  th:data-expand="#{center.expand}"
+  th:data-collapse="#{center.collapse}"
+  th:data-back="#{center.back}"
+  th:data-close="#{center.close}"
+  th:data-tabs="#{center.tabs}"
+  th:data-news="#{center.news}"
+  th:data-trail="#{center.trail}"
+  th:data-archives="#{center.archives}"
+  th:data-manage="#{center.manage}"
+  th:data-filters="#{center.filters}"
+  th:data-appearance="#{center.appearance}"
+  th:data-account="#{center.account}"
+  th:data-login="#{center.login}"
+  th:data-to-light="#{center.toLight}"
+  th:data-to-dark="#{center.toDark}"
+  th:data-local="#{center.local}"
+  th:data-temporary="#{center.temporary}"
+  th:data-loading="#{center.loading}"
+  th:data-follow-site="#{center.followSite}"
+  th:data-blue="#{center.blue}"
+  th:data-purple="#{center.purple}"
+  th:data-forest="#{center.forest}"
+  th:data-rose="#{center.rose}"
+  th:data-wheat="#{center.wheat}"
+  th:data-sunset="#{center.sunset}"
+  th:data-sakura="#{center.sakura}"
+  th:data-post="#{center.post}"
+  th:data-moment="#{center.moment}"
+  th:data-page="#{center.page}"
+  th:data-comment="#{center.comment}"
+  th:data-message="#{center.message}"
+  th:data-all="#{center.all}"
+  th:data-history="#{center.history}"
+  th:data-saved="#{center.saved}"
+  th:data-unavailable="#{center.unavailable}"
+  th:data-empty-feed="#{center.emptyFeed}"
+  th:data-empty-type="#{center.emptyType}"
+  th:data-retry="#{center.retry}"
+  th:data-browse="#{center.browse}"
+  th:data-thread-count="#{center.threadCount}"
+  th:data-comments-count="#{center.commentsCount}"
+  th:data-comment-destination="#{center.commentDestination}"
+  th:data-note-destination="#{center.noteDestination}"
+  th:data-today="#{center.today}"
+  th:data-yesterday="#{center.yesterday}"
+  th:data-remove-entry="#{center.removeEntry}"
+  th:data-resume="#{center.resume}"
+  th:data-read-to="#{center.readTo}"
+  th:data-last-position="#{center.lastPosition}"
+  th:data-post-count="#{center.postCount}"
+  th:data-paused-hint="#{center.pausedHint}"
+  th:data-history-hint="#{center.historyHint}"
+  th:data-saved-hint="#{center.savedHint}"
+  th:data-no-saved="#{center.noSaved}"
+  th:data-no-history="#{center.noHistory}"
+  th:data-saved-empty-hint="#{center.savedEmptyHint}"
+  th:data-history-empty-hint="#{center.historyEmptyHint}"
+  th:data-pause="#{center.pause}"
+  th:data-visits="#{center.visits}"
+  th:data-bookmark="#{center.bookmark}"
+  th:data-confirm-clear="#{center.confirmClear}"
+  th:data-clear="#{center.clear}"
+  th:data-cancel="#{center.cancel}"
+  th:data-confirm="#{center.confirm}"
+  th:data-size="#{center.size}"
+  th:data-scheme="#{center.scheme}"
+  th:data-light="#{center.light}"
+  th:data-dark="#{center.dark}"
+  th:data-palette="#{center.palette}"
+  th:data-small="#{center.small}"
+  th:data-standard="#{center.standard}"
+  th:data-large="#{center.large}"
+  th:data-size-only="#{center.sizeOnly}"
+  th:data-finished="#{center.finished}"
+  th:data-unknown="#{center.unknown}"
+  th:data-beginning="#{center.beginning}"
+  th:data-percent-read="#{center.percentRead}"
+  th:data-unbookmark="#{center.unbookmark}"
+  th:data-bookmark-article="#{center.bookmarkArticle}"
+  th:data-bookmarked="#{center.bookmarked}"
+  th:data-removed="#{center.removed}"
+  th:data-added="#{center.added}"
+  th:data-unsaved="#{center.unsaved}"
+  th:data-image="#{center.image}"
+  th:data-media="#{center.media}"
+  th:data-guest="#{center.guest}"
+>
+  <svg data-icon="right-small-line" data-mingcute="right-small-line"></svg>
+  <svg data-icon="grid-2-line" data-mingcute="grid-2-line"></svg>
+  <svg data-icon="close-line" data-mingcute="close-line"></svg>
+  <svg data-icon="book-2-line" data-mingcute="book-2-line"></svg>
+  <svg data-icon="quill-pen-line" data-mingcute="quill-pen-line"></svg>
+  <svg data-icon="chat-1-line" data-mingcute="chat-1-line"></svg>
+  <svg data-icon="mail-open-line" data-mingcute="mail-open-line"></svg>
+  <svg data-icon="left-line" data-mingcute="left-line"></svg>
+  <svg data-icon="settings-3-line" data-mingcute="settings-3-line"></svg>
+  <svg data-icon="sun-line" data-mingcute="sun-line"></svg>
+  <svg data-icon="moon-line" data-mingcute="moon-line"></svg>
+  <svg data-icon="arrow-right-line" data-mingcute="arrow-right-line"></svg>
+  <svg data-icon="right-line" data-mingcute="right-line"></svg>
+  <svg data-icon="bookmark-line" data-mingcute="bookmark-line"></svg>
+  <svg data-icon="bookmark-fill" data-mingcute="bookmark-fill"></svg>
+  <svg data-icon="history-line" data-mingcute="history-line"></svg>
+  <svg data-icon="delete-2-line" data-mingcute="delete-2-line"></svg>
+  <svg data-icon="user-1-line" data-mingcute="user-1-line"></svg>
+  <svg data-icon="book-open-text-line" data-mingcute="book-open-text-line"></svg>
+  <svg data-icon="corner-down-right-line" data-mingcute="corner-down-right-line"></svg>
+</template>

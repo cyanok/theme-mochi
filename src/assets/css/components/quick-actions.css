@@ -1,0 +1,199 @@
+.quick-menu {
+  --quick-width: min(
+    15.5rem,
+    calc(100vw - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)))
+  );
+  position: fixed;
+  inset: auto;
+  left: clamp(
+    max(1rem, env(safe-area-inset-left)),
+    var(--quick-x, 1rem),
+    calc(100vw - var(--quick-width) - max(1rem, env(safe-area-inset-right)))
+  );
+  top: clamp(
+    max(1rem, env(safe-area-inset-top)),
+    var(--quick-y, 1rem),
+    calc(100dvh - var(--quick-height, 0px) - max(1rem, env(safe-area-inset-bottom)))
+  );
+  width: var(--quick-width);
+  max-height: calc(
+    100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom))
+  );
+  margin: 0;
+  padding: 0.375rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-menu);
+  background: var(--color-popover);
+  color: var(--color-heading);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: blur(12px);
+  animation: menu-in var(--motion-fast) ease-out;
+}
+.quick-menu::backdrop {
+  pointer-events: none;
+}
+.quick-menu:focus {
+  outline: none;
+}
+.quick-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.625rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  text-align: start;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.quick-menu button:is(:hover, :focus-visible) {
+  background: var(--color-soft);
+  color: var(--color-accent);
+}
+.quick-menu button:focus-visible {
+  outline-offset: -2px;
+}
+.quick-menu button[aria-disabled="true"] {
+  color: var(--color-faint);
+  opacity: 0.6;
+  cursor: default;
+}
+.quick-menu .mingcute {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.quick-menu kbd {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.quick-menu kbd,
+.quick-dialog kbd {
+  font: 0.6875rem/1.5 var(--font-mono);
+  color: var(--color-faint);
+}
+.quick-toolbar {
+  display: flex;
+  gap: 0.25rem;
+}
+.quick-toolbar button {
+  justify-content: center;
+  position: relative;
+  min-height: 2.5rem;
+}
+.quick-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - 0.125rem);
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-panel);
+  color: var(--color-heading);
+  box-shadow: var(--shadow-popover);
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  pointer-events: none;
+}
+.quick-toolbar button:is(:hover, :focus-visible) .quick-tooltip {
+  display: block;
+}
+.quick-group {
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+}
+.quick-dialog-open {
+  overflow: hidden;
+}
+.quick-dialog {
+  inset: auto;
+  top: var(--quick-dialog-y, var(--toast-clearance));
+  left: 50%;
+  translate: -50% 0;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100dvh - var(--toast-clearance) - max(1rem, env(safe-area-inset-bottom)));
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-menu);
+  background: var(--color-panel);
+  color: var(--color-heading);
+  box-shadow: var(--shadow-popover);
+  overscroll-behavior: contain;
+}
+.quick-dialog::backdrop {
+  background: rgb(15 23 42 / 55%);
+}
+.quick-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  padding: 0.75rem 1rem;
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-border);
+}
+.quick-dialog h2 {
+  font-size: 1rem;
+}
+.quick-dialog-body {
+  padding: 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.quick-shortcuts {
+  margin: 0;
+}
+.quick-shortcuts > div {
+  display: flex;
+  gap: 1rem;
+  padding-block: 0.375rem;
+}
+.quick-shortcuts dt {
+  flex: 0 0 7.5rem;
+}
+.quick-shortcuts dd {
+  margin: 0;
+}
+.quick-dialog p {
+  margin-top: 0.75rem;
+  color: var(--color-muted);
+}
+.quick-dialog textarea {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-soft);
+  color: var(--color-text);
+  resize: vertical;
+  max-height: 8rem;
+}
+@media (any-pointer: coarse) {
+  .quick-dialog textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+@media (pointer: coarse), (width < 768px) {
+  .quick-menu button {
+    min-height: 2.75rem;
+    font-size: 14px;
+  }
+  .quick-shortcuts > div {
+    gap: 0.625rem;
+  }
+  .quick-shortcuts dt {
+    flex-basis: 6.75rem;
+  }
+}

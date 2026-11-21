@@ -1,0 +1,274 @@
+<header th:fragment="header" class="site-header" data-site-header>
+  <a class="skip-link" href="#main-content" th:text="#{a11y.skip}"></a>
+  <div class="nav-container">
+    <th:block
+      th:replace="~{modules/page-link :: link(${theme.config.header?.home_page}, 1, '/', 'brand', ~{modules/shell :: brandContent})}"
+    />
+    <nav
+      id="site-navigation"
+      class="site-navigation"
+      th:aria-label="#{nav.main}"
+      th:with="selected=${#strings.isEmpty(theme.config.header?.menu_name) ? null : menuFinder.getByNames({theme.config.header.menu_name})}, menu=${not #lists.isEmpty(selected) ? selected[0] : menuFinder.getPrimary()}"
+    >
+      <th:block th:replace="~{modules/menu :: tree(${menu.menuItems})}" />
+    </nav>
+    <div class="nav-actions">
+      <th:block th:replace="~{modules/control-center :: resources}" />
+      <button
+        th:if="${pluginFinder.available('PluginSearchWidget')}"
+        class="icon-button enhanced-only"
+        type="button"
+        data-search
+        th:aria-label="#{nav.search}"
+        th:title="#{nav.search}"
+      >
+        <svg data-mingcute="search-line"></svg>
+      </button>
+      <button
+        type="button"
+        class="icon-button enhanced-only"
+        data-scheme-toggle
+        th:data-light-label="#{nav.lightMode}"
+        th:data-dark-label="#{nav.darkMode}"
+      >
+        <svg data-mingcute="moon-line" data-scheme-target="dark"></svg>
+        <svg data-mingcute="sun-line" data-scheme-target="light"></svg>
+      </button>
+      <a
+        sec:authorize="isAnonymous()"
+        class="icon-button"
+        th:href="@{/login}"
+        data-auth-entry
+        th:aria-label="#{nav.login}"
+        th:title="#{nav.login}"
+      >
+        <svg data-mingcute="user-1-line"></svg>
+      </a>
+      <details sec:authorize="isAuthenticated()" class="account-menu menu-disclosure" data-menu>
+        <summary class="icon-button" th:aria-label="#{nav.account}" th:title="#{nav.account}">
+          <svg data-mingcute="user-1-line" data-account-icon></svg>
+          <img
+            data-account-avatar
+            th:data-default-avatar="@{/assets/images/default-avatar.webp}"
+            alt=""
+            width="28"
+            height="28"
+            hidden
+          />
+        </summary>
+        <div class="menu-popover">
+          <a th:href="@{/uc}">
+            <svg data-mingcute="profile-line"></svg><span th:text="#{nav.userCenter}"></span>
+          </a>
+          <a th:href="@{/console}" data-console-link hidden>
+            <svg data-mingcute="settings-3-line"></svg><span th:text="#{nav.console}"></span>
+          </a>
+          <a th:href="@{/logout}" data-auth-entry>
+            <svg data-mingcute="exit-line"></svg><span th:text="#{nav.logout}"></span>
+          </a>
+        </div>
+      </details>
+      <button
+        class="mobile-menu-button icon-button enhanced-only"
+        type="button"
+        data-open-menu
+        aria-expanded="false"
+        aria-controls="site-navigation"
+        th:aria-label="#{nav.openMenu}"
+      >
+        <svg data-mingcute="menu-line"></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<th:block th:fragment="brandContent">
+  <img
+    th:if="${not #strings.isEmpty(site.logo)}"
+    th:src="${site.logo}"
+    alt=""
+    width="32"
+    height="32"
+  />
+  <span th:if="${#strings.isEmpty(site.logo)}" class="brand-mark" aria-hidden="true">
+    <img th:src="@{/assets/images/mochi-mark.webp}" alt="" width="30" height="30" />
+  </span>
+  <span class="brand-title" th:text="${site.title}">Mochi</span>
+</th:block>
+
+<th:block th:fragment="floating">
+  <dialog
+    class="login-dialog"
+    aria-labelledby="auth-heading"
+    autofocus
+    th:data-login-url="@{/login}"
+    th:data-login-label="#{auth.signIn}"
+    th:data-login-intro="#{auth.welcome}"
+    th:data-signup-intro="#{auth.signupIntro}"
+    th:data-reset-intro="#{auth.resetIntro}"
+    th:data-logout-label="#{nav.logout}"
+  >
+    <button class="auth-close icon-button" type="button" th:aria-label="#{action.close}">
+      <svg data-mingcute="close-line"></svg>
+    </button>
+    <div class="auth-card">
+      <div class="auth-sheet-heading">
+        <div class="auth-brand">
+          <img
+            th:src="${#strings.isEmpty(site.logo) ? #theme.assets('/images/mochi-mark.webp') : site.logo}"
+            draggable="false"
+            alt=""
+            width="34"
+            height="34"
+          />
+          <strong th:text="${site.title}"></strong>
+        </div>
+        <h2 id="auth-heading" tabindex="-1"></h2>
+        <p class="auth-intro" hidden></p>
+      </div>
+      <div class="auth-body"></div>
+      <button class="auth-back" type="button" hidden th:text="#{auth.back}"></button>
+    </div>
+  </dialog>
+  <th:block th:if="${theme.config.basic?.quick_actions_enabled != false}">
+    <th:block th:replace="~{modules/quick-actions :: controls}" />
+  </th:block>
+  <div class="toast" data-toast popover="manual" hidden>
+    <svg data-mingcute="check-circle-fill" data-toast-icon="success"></svg>
+    <svg data-mingcute="warning-fill" data-toast-icon="error" hidden></svg>
+    <span data-toast-message role="status" aria-live="polite" aria-atomic="true"></span>
+  </div>
+  <button
+    class="back-to-top floating-button icon-button enhanced-only"
+    type="button"
+    data-back-top
+    th:aria-label="#{action.backTop}"
+    th:title="#{action.backTop}"
+    inert
+  >
+    <svg data-mingcute="arrow-up-line"></svg>
+  </button>
+</th:block>
+
+<footer
+  id="site-footer"
+  th:fragment="footer"
+  class="site-footer grid-background"
+  th:with="menus=${#strings.isEmpty(theme.config.footer?.menu_name) ? null : menuFinder.getByNames({theme.config.footer.menu_name})}, description=${#strings.isEmpty(theme.config.footer?.description) ? site.subtitle : theme.config.footer.description}"
+>
+  <div class="footer-main">
+    <div class="content-container">
+      <div class="footer-content">
+        <div class="footer-about">
+          <h2 class="section-label" th:text="#{footer.about}"></h2>
+          <p th:if="${not #strings.isEmpty(description)}" th:text="${description}"></p>
+          <th:block th:replace="~{modules/social-links :: socials(true)}" />
+        </div>
+        <nav
+          class="footer-groups"
+          th:if="${not #lists.isEmpty(menus)}"
+          th:aria-label="#{nav.footer}"
+          th:with="links=${menus[0].menuItems.?[#lists.isEmpty(children)]}, groups=${menus[0].menuItems.?[not #lists.isEmpty(children)]}"
+        >
+          <div th:if="${not #lists.isEmpty(links)}">
+            <h2 class="section-label" th:text="#{footer.navigation}"></h2>
+            <th:block th:replace="~{modules/shell :: footerLinks(${links})}" />
+          </div>
+          <div th:each="group : ${groups}">
+            <h2 class="section-label" th:text="${group.status.displayName}"></h2>
+            <th:block th:replace="~{modules/shell :: footerLinks(${group.children})}" />
+          </div>
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="footer-base">
+    <div class="content-container">
+      <div class="footer-bottom">
+        <div>
+          <p
+            class="footer-copyright"
+            th:with="today=${#temporals.createToday()},
+              currentYear=${#temporals.year(today)},
+              startDate=${theme.config.basic?.site_start_date ?: ''},
+              dateYear=${startDate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') and startDate.compareTo(#temporals.format(today, 'yyyy-MM-dd')) <= 0 ? #conversions.convert(#strings.substring(startDate, 0, 4), 'java.lang.Integer') : currentYear},
+              savedYear=${#strings.toString(theme.config.footer?.start_year ?: '')},
+              overrideYear=${savedYear.matches('[0-9]{1,4}') ? #conversions.convert(savedYear, 'java.lang.Integer') : currentYear},
+              startYear=${not #strings.isEmpty(savedYear) and overrideYear > 0 and overrideYear <= currentYear ? overrideYear : dateYear}"
+          >
+            <svg data-mingcute="copyright-line"></svg>
+            <span
+              ><span class="sr-only">© </span>
+              <span
+                th:if="${startYear > 0 and startYear < currentYear}"
+                th:text="|${startYear}–|"
+              ></span
+              ><span th:text="${currentYear}"></span> <span th:text="${site.title}"></span
+            ></span>
+          </p>
+          <p th:if="${not #strings.isEmpty(theme.config.footer?.icp_number)}">
+            <a
+              class="footer-registration"
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><img th:src="@{/assets/images/icp.webp}" alt="" width="12" height="12" />
+              <span th:text="${theme.config.footer.icp_number}"></span
+            ></a>
+          </p>
+          <p th:if="${not #strings.isEmpty(theme.config.footer?.police_number)}">
+            <a
+              class="footer-registration"
+              th:href="${#strings.isEmpty(theme.config.footer?.police_url) ? 'https://beian.mps.gov.cn/#/query/webSearch' : theme.config.footer.police_url}"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><img th:src="@{/assets/images/gongan.webp}" alt="" width="12" height="12" />
+              <span th:text="${theme.config.footer.police_number}"></span
+            ></a>
+          </p>
+        </div>
+        <div class="theme-credit">
+          <p>
+            <span th:text="#{footer.poweredBy}"></span>
+            <a href="https://www.halo.run/" rel="noopener noreferrer" target="_blank">Halo</a>
+            <span th:text="#{footer.poweredWith}"></span>
+            <a href="https://cloudlark.cn/home" rel="noopener noreferrer" target="_blank">Mochi</a>
+            <span th:text="#{footer.poweredSuffix}"></span>
+          </p>
+          <p
+            th:if="${not #strings.isEmpty(theme.config.footer?.license_name) and not #strings.isEmpty(theme.config.footer?.license_url)}"
+          >
+            <a
+              th:href="${theme.config.footer.license_url}"
+              th:text="${theme.config.footer.license_name}"
+              rel="license noopener noreferrer"
+              target="_blank"
+            ></a>
+          </p>
+          <p th:if="${theme.config.footer?.show_updates != false}">
+            <a
+              href="https://github.com/cyanok/theme-mochi/releases"
+              rel="noopener noreferrer"
+              target="_blank"
+              th:text="#{footer.updates}"
+            ></a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<ul th:fragment="footerLinks(items)" class="footer-links">
+  <li th:each="item : ${items}">
+    <a
+      th:href="@{${item.status.href}}"
+      th:target="${item.spec.target?.value}"
+      rel="noopener"
+      th:text="${item.status.displayName}"
+    ></a
+    ><th:block th:if="${not #lists.isEmpty(item.children)}"
+      ><th:block th:replace="~{modules/shell :: footerLinks(${item.children})}"
+    /></th:block>
+  </li>
+</ul>

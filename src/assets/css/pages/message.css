@@ -1,0 +1,341 @@
+@import "./plugins.css";
+
+.message-page {
+  --comment-next-text-color: var(--color-text);
+  --comment-next-comment-content-color: var(--color-text);
+  --comment-next-muted-color: var(--color-muted);
+  --comment-next-primary-color: var(--color-accent);
+  --comment-next-link-color: var(--color-accent);
+  --comment-next-link-underline-color: var(--color-accent-soft);
+  --comment-next-border-subtle-color: var(--color-border);
+  --comment-next-inline-code-bg-color: var(--color-soft);
+  --comment-next-code-bg-color: #111827;
+  --comment-next-anchor-offset: 6rem;
+}
+.message-page-body {
+  padding-bottom: 5rem;
+}
+.message-main {
+  min-width: 0;
+  container: message / inline-size;
+}
+.message-wall-section,
+.message-wall {
+  min-width: 0;
+}
+.message-note {
+  --paper-hue: 43;
+  --paper-bg: hsl(var(--paper-hue) 52% 93%);
+  --paper-text: hsl(var(--paper-hue) 30% 17%);
+  --paper-muted: hsl(var(--paper-hue) 22% 32%);
+  --paper-border: hsl(var(--paper-hue) 32% 86%);
+  --paper-tape: hsl(var(--paper-hue) 58% 72% / 0.85);
+  --tape-rotation: -5deg;
+  --comment-next-text-color: var(--paper-text);
+  --comment-next-comment-content-color: var(--color-muted);
+  --comment-next-muted-color: var(--paper-muted);
+  --comment-next-border-subtle-color: var(--paper-border);
+  --comment-next-inline-code-bg-color: hsl(var(--paper-hue) 38% 89%);
+  position: relative;
+  padding: 1.5rem 1.25rem 0.875rem;
+  border: 1px solid var(--paper-border);
+  border-radius: 2px;
+  background: var(--paper-bg);
+  box-shadow: 3px 5px 8px #0f172a12;
+  color: var(--paper-text);
+  overflow-wrap: anywhere;
+}
+.message-note::before {
+  content: "";
+  position: absolute;
+  top: -0.5625rem;
+  left: calc(50% - 1.75rem);
+  width: 3.5rem;
+  height: 1.125rem;
+  background: repeating-linear-gradient(45deg, #fff5 0 2px, transparent 2px 7px), var(--paper-tape);
+  box-shadow: 0 2px 3px #0f172a0a;
+  transform: rotate(var(--tape-rotation));
+  pointer-events: none;
+}
+.message-note[data-paper="1"] {
+  --paper-hue: 345;
+  --tape-rotation: 4deg;
+}
+.message-note[data-paper="2"] {
+  --paper-hue: 207;
+}
+.message-note[data-paper="3"] {
+  --paper-hue: 149;
+  --tape-rotation: 3deg;
+}
+.message-note[data-paper="4"] {
+  --paper-hue: 267;
+}
+[data-color-scheme="dark"] .message-note {
+  --paper-bg: hsl(var(--paper-hue) 17% 18%);
+  --paper-text: hsl(var(--paper-hue) 30% 91%);
+  --paper-muted: hsl(var(--paper-hue) 24% 73%);
+  --paper-border: hsl(var(--paper-hue) 16% 30%);
+  --paper-tape: hsl(var(--paper-hue) 24% 40% / 0.9);
+  --comment-next-inline-code-bg-color: hsl(var(--paper-hue) 16% 26%);
+  box-shadow: 3px 5px 10px #0003;
+}
+.message-author {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.message-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.message-avatar img,
+.message-avatar span {
+  grid-area: 1 / 1;
+}
+.message-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.message-author-details {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.message-author-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.message-author time,
+.message-note-footer > time,
+.message-pinned {
+  font-size: 0.75rem;
+  color: var(--paper-muted, var(--color-muted));
+  font-variant-numeric: tabular-nums;
+}
+.message-pinned {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: start;
+}
+.message-note .message-author {
+  align-items: start;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+.message-note .message-avatar {
+  order: 2;
+  flex-basis: 2.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px dashed color-mix(in srgb, var(--paper-muted) 40%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--paper-bg) 75%, var(--color-bg));
+  box-shadow: 0 2px 4px #0f172a14;
+}
+/* The native snippet trigger lives under body, outside the page's inherited palette. */
+body:has(.message-page) .comment-next-snippet-trigger {
+  border-color: color-mix(in srgb, var(--color-accent) 22%, var(--color-bg));
+  background: var(--color-soft);
+  color: var(--color-accent);
+}
+body:has(.message-page) .comment-next-snippet-trigger > span {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+body:has(.message-page) .comment-next-snippet-trigger:hover {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg));
+}
+body:has(.message-page) .comment-next-snippet-trigger:active {
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+.message-note .message-author-details {
+  padding-top: 0.375rem;
+}
+.message-note .message-author-name {
+  font-size: 1rem;
+}
+.message-note .message-pinned {
+  order: 1;
+  margin-left: 0;
+  padding-top: 0.5rem;
+}
+.message-content {
+  color: var(--color-muted);
+  margin-top: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.message-content :is(p, blockquote, ul, ol, pre) {
+  margin: 0;
+}
+.message-content :is(p, blockquote, ul, ol, pre) + :is(p, blockquote, ul, ol, pre) {
+  margin-top: 0.625rem;
+}
+.message-content :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+.message-content a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.message-content blockquote {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--paper-border);
+  color: var(--paper-muted);
+}
+.message-content code {
+  padding: 0.08rem 0.28rem;
+  border-radius: 0.25rem;
+  background: var(--comment-next-inline-code-bg-color);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  white-space: break-spaces;
+}
+.message-content pre {
+  max-width: 100%;
+  padding: 0.75rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: #111827;
+  color: #f9fafb;
+  white-space: pre;
+}
+.message-content pre code {
+  padding: 0;
+  background: transparent;
+  white-space: pre;
+}
+.message-content img {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.message-content .message-emote {
+  display: inline-block;
+  max-width: min(9rem, 100%);
+  max-height: 4.5rem;
+  margin-inline: 0.125rem;
+}
+.message-content halo-lottie {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.message-content [data-message-preview] {
+  cursor: zoom-in;
+}
+.message-image-dialog {
+  max-width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 3.5rem 1rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+.message-image-dialog::backdrop {
+  background: #0f172acc;
+}
+.message-image-dialog > img {
+  display: block;
+  max-height: calc(100dvh - 10rem);
+  margin-inline: auto;
+  object-fit: contain;
+}
+.message-image-dialog > a {
+  display: block;
+  margin-top: 1rem;
+  color: var(--color-accent);
+  text-align: center;
+}
+.message-image-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+html.message-image-open {
+  overflow: hidden;
+}
+.message-note-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  margin-top: 1.25rem;
+  padding-block: 0.375rem;
+}
+.message-reply-count {
+  margin-left: auto;
+  color: var(--paper-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.message-list-feedback {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+.message-list-feedback .button {
+  min-height: 2.75rem;
+}
+.message-status {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.message-status:empty {
+  display: none;
+}
+.message-comments {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: 6rem;
+}
+.message-comments comment-next,
+.message-comments comment-widget {
+  min-width: 0;
+  width: 100%;
+}
+.js:is(.keyboard-open, .editing) .message-compose-trigger {
+  display: none;
+}
+@container message (min-width: 544px) {
+  .message-wall {
+    --masonry-columns: 2;
+  }
+}
+@container message (min-width: 840px) {
+  .message-wall {
+    --masonry-columns: 3;
+  }
+}
+@container message (min-width: 1120px) {
+  .message-wall {
+    --masonry-columns: 4;
+  }
+}

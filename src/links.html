@@ -1,0 +1,296 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${linksTitle} - ${site.title}|"></title>
+    <script type="module" src="/assets/js/links.ts"></script>
+  </template>
+  <section class="links-page">
+    <header class="page-header grid-background">
+      <div class="content-container">
+        <h1 th:text="${linksTitle}"></h1>
+        <p th:text="#{links.intro}"></p>
+      </div>
+    </header>
+    <div class="content-container plugin-page-body">
+      <div
+        class="link-overview"
+        role="group"
+        th:unless="${#lists.isEmpty(links)}"
+        th:aria-label="#{links.total(${#lists.size(links)})}"
+      >
+        <span
+          class="link-avatar"
+          th:each="link, iter : ${links}"
+          th:if="${iter.index < 10}"
+          aria-hidden="true"
+        >
+          <svg data-mingcute="link-line" data-profile-icon></svg>
+          <img
+            class="enhanced-only"
+            th:if="${not #strings.isEmpty(link.spec.logo)}"
+            th:src="${link.spec.logo}"
+            alt=""
+            data-profile-image
+          />
+        </span>
+        <span
+          class="link-overview-more"
+          th:if="${#lists.size(links) > 10}"
+          th:text="|+${#lists.size(links) - 10}|"
+          aria-hidden="true"
+        ></span>
+      </div>
+      <p class="empty-state" th:if="${#lists.isEmpty(links)}" th:text="#{links.empty}"></p>
+      <div id="link-list" class="link-groups" tabindex="-1" th:unless="${#lists.isEmpty(links)}">
+        <section
+          class="link-group"
+          th:each="item, groupStatus : ${groups}"
+          th:if="${not #lists.isEmpty(item.links) and (group == null or group == item.metadata.name)}"
+          th:with="showCover=${#annotations.getOrDefault(item, 'theme-mochi/show-link-cover', 'false') == 'true'}"
+          th:attr="aria-labelledby=|link-group-${groupStatus.index}|"
+        >
+          <h2 class="link-group-title" th:id="|link-group-${groupStatus.index}|">
+            <span
+              th:text="${#strings.isEmpty(item.spec.displayName)} ? #{links.ungrouped} : ${item.spec.displayName}"
+            ></span>
+            <span class="link-group-count" th:text="|(${#lists.size(item.links)})|"></span>
+          </h2>
+          <ul class="link-cards" role="list">
+            <li
+              th:each="link : ${item.links}"
+              th:with="cover=${#annotations.get(link, 'theme-mochi/link-cover')}"
+            >
+              <a
+                class="link-card"
+                th:href="@{${link.spec.url}}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span
+                  class="link-cover"
+                  th:if="${showCover}"
+                  th:classappend="${#strings.isEmpty(cover)} ? 'is-placeholder'"
+                  aria-hidden="true"
+                >
+                  <svg data-mingcute="link-line" data-profile-icon></svg>
+                  <img
+                    class="enhanced-only"
+                    th:if="${not #strings.isEmpty(cover) or not #strings.isEmpty(link.spec.logo)}"
+                    th:src="${#strings.isEmpty(cover) ? link.spec.logo : cover}"
+                    alt=""
+                    loading="lazy"
+                    data-profile-image
+                  />
+                </span>
+                <span class="link-card-info">
+                  <span class="link-avatar">
+                    <svg data-mingcute="link-line" data-profile-icon></svg>
+                    <img
+                      class="enhanced-only"
+                      th:if="${not #strings.isEmpty(link.spec.logo)}"
+                      th:src="${link.spec.logo}"
+                      alt=""
+                      loading="lazy"
+                      data-profile-image
+                    />
+                  </span>
+                  <span class="link-copy"
+                    ><strong
+                      th:text="${link.spec.displayName}"
+                      th:title="${link.spec.displayName}"
+                    ></strong
+                    ><span
+                      th:if="${not #strings.isEmpty(link.spec.description)}"
+                      th:text="${link.spec.description}"
+                      th:title="${link.spec.description}"
+                    ></span
+                  ></span>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </section>
+      </div>
+      <button
+        class="link-apply-trigger floating-button floating-auxiliary icon-button"
+        type="button"
+        data-open-link-application
+        aria-haspopup="dialog"
+        aria-controls="link-application-dialog"
+        th:aria-label="#{links.apply}"
+        th:title="#{links.apply}"
+        th:if="${linkApplicationEnabled}"
+        hidden
+      >
+        <svg data-mingcute="link-line"></svg>
+      </button>
+      <dialog
+        id="link-application-dialog"
+        class="link-application-dialog toast-aware-dialog"
+        aria-labelledby="link-application-title"
+        autofocus
+      ></dialog>
+      <section class="link-application" aria-labelledby="link-application-title" data-link-panel>
+        <div class="link-application-heading">
+          <h2 id="link-application-title" th:text="#{links.apply}"></h2>
+          <button
+            class="icon-button link-dialog-control"
+            type="button"
+            data-close-link-application
+            th:aria-label="#{action.close}"
+          >
+            <svg data-mingcute="close-line"></svg>
+          </button>
+        </div>
+        <div class="link-site-card" th:if="${linkApplicationEnabled}">
+          <span class="link-avatar">
+            <svg data-mingcute="link-line" data-profile-icon></svg>
+            <img
+              class="enhanced-only"
+              th:if="${not #strings.isEmpty(site.logo)}"
+              th:src="@{${site.logo}}"
+              alt=""
+              data-profile-image
+            />
+          </span>
+          <dl data-link-site-info>
+            <div>
+              <dt th:text="#{links.siteName}"></dt>
+              <dd th:text="${site.title}"></dd>
+            </div>
+            <div>
+              <dt th:text="#{links.siteUrl}"></dt>
+              <dd th:text="${site.url}" data-site-url></dd>
+            </div>
+            <div th:if="${not #strings.isEmpty(site.subtitle)}">
+              <dt th:text="#{links.siteDescription}"></dt>
+              <dd th:text="${site.subtitle}"></dd>
+            </div>
+            <div th:if="${not #strings.isEmpty(site.logo)}">
+              <dt>Logo</dt>
+              <dd th:text="${site.logo}" data-site-logo></dd>
+            </div>
+          </dl>
+          <button
+            class="button link-copy-button enhanced-only"
+            type="button"
+            data-copy-link-info
+            th:data-copied="#{links.copied}"
+            th:data-copy-error="#{links.copyError}"
+          >
+            <svg data-mingcute="copy-2-line" data-copy-icon></svg>
+            <svg data-mingcute="check-circle-line" data-copy-success-icon hidden></svg>
+            <span data-copy-label aria-live="polite" th:text="#{links.copy}"></span>
+          </button>
+          <p class="link-copy-status" data-copy-status role="status" hidden></p>
+        </div>
+        <p
+          class="link-application-intro"
+          th:text="${linkApplicationEnabled} ? #{links.review} : #{links.closed}"
+        ></p>
+        <div
+          data-link-application
+          th:data-success="#{links.success}"
+          th:data-error="#{links.error}"
+          th:data-closed="#{links.closed}"
+          th:data-captcha-error="#{links.captchaError}"
+          th:data-rate-limit="#{links.rateLimit}"
+          th:data-capacity="#{links.capacity}"
+          th:data-csrf-error="#{links.csrfError}"
+          th:data-sending="#{plugins.sending}"
+          th:data-captcha-load-error="#{links.captchaLoadError}"
+          th:data-captcha-loading="#{links.captchaLoading}"
+        >
+          <p data-form-status class="form-status" role="status" tabindex="-1" hidden></p>
+          <form
+            class="plugin-form"
+            th:if="${linkApplicationEnabled}"
+            method="post"
+            th:action="@{/links/apply/submit}"
+            data-link-form
+          >
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+            <label
+              ><span
+                ><span th:text="#{links.name}"></span
+                ><span class="link-required" aria-hidden="true"> *</span></span
+              ><input
+                name="displayName"
+                required
+                autocomplete="organization"
+                th:placeholder="#{links.namePlaceholder}"
+            /></label>
+            <label
+              ><span
+                ><span th:text="#{links.url}"></span
+                ><span class="link-required" aria-hidden="true"> *</span></span
+              ><input name="url" type="url" required autocomplete="url" placeholder="https://"
+            /></label>
+            <label
+              ><span th:text="#{links.logo}"></span
+              ><input name="logo" type="url" placeholder="https://"
+            /></label>
+            <label
+              ><span th:text="#{links.description}"></span
+              ><input name="description" th:placeholder="#{links.optional}"
+            /></label>
+            <label
+              ><span th:text="#{links.email}"></span
+              ><input
+                name="email"
+                type="email"
+                autocomplete="email"
+                th:placeholder="#{links.emailPlaceholder}"
+            /></label>
+            <label
+              ><span th:text="#{links.backlink}"></span
+              ><input name="backlink" type="url" placeholder="https://"
+            /></label>
+            <label class="form-wide"
+              ><span th:text="#{links.feeds}"></span
+              ><textarea
+                name="feedUrls"
+                rows="2"
+                th:placeholder="#{links.feedsPlaceholder}"
+              ></textarea>
+            </label>
+            <div class="form-wide captcha-field">
+              <label
+                ><span
+                  ><span th:text="#{links.captcha}"></span
+                  ><span class="link-required" aria-hidden="true"> *</span></span
+                ><input name="captchaCode" required autocomplete="off"
+              /></label>
+              <button
+                type="button"
+                class="captcha-image-button"
+                data-captcha-refresh
+                th:aria-label="#{links.refreshCaptcha}"
+                th:title="#{links.refreshCaptcha}"
+                disabled
+              >
+                <img
+                  th:src="@{/links/apply/captcha}"
+                  th:alt="#{links.captchaImage}"
+                  data-captcha-image
+                />
+              </button>
+              <p class="form-help" data-captcha-status role="status"></p>
+            </div>
+            <div class="form-wide form-actions">
+              <button
+                class="button link-dialog-control"
+                type="button"
+                data-close-link-application
+                th:text="#{links.cancel}"
+              ></button>
+              <button class="button link-submit" type="submit" th:text="#{links.submit}"></button>
+            </div>
+          </form>
+        </div>
+        <noscript th:if="${linkApplicationEnabled}"
+          ><p class="form-help" th:text="#{links.noJs}"></p
+        ></noscript>
+      </section>
+    </div>
+  </section>
+</include>

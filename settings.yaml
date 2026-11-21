@@ -1,0 +1,1200 @@
+apiVersion: v1alpha1
+kind: Setting
+metadata:
+  name: theme-mochi-setting
+spec:
+  forms:
+    - group: basic
+      label: 全局设置
+      formSchema:
+        - $el: div
+          key: mochi_basic_section_0
+          attrs:
+            class: mochi-settings-section mochi-settings-section-first
+            style: &mochi-settings-accent
+              --color-accent: "$: (($get(mochi_accent_preset).value === 'purple' && '#7c3aed') || ($get(mochi_accent_preset).value === 'forest' && '#16a34a') || ($get(mochi_accent_preset).value === 'rose' && '#dc2626') || ($get(mochi_accent_preset).value === 'wheat' && '#c28303') || ($get(mochi_accent_preset).value === 'sunset' && '#ea580c') || ($get(mochi_accent_preset).value === 'sakura' && '#db2777') || ($get(mochi_accent_preset).value === 'custom' && $get(mochi_accent_light) && $get(mochi_accent_light).state.valid && $get(mochi_accent_light).value) || '#2563eb')"
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 首次配置与入口
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 先选择默认外观，再通过“导航”选定菜单。站点名称、Logo 和 Favicon 在 Halo“系统设置”修改。
+        - $el: div
+          key: mochi_basic_section_1
+          attrs:
+            class: mochi-settings-section
+            style: *mochi-settings-accent
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 全局外观
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 配色作用于链接、按钮、页头与页脚；浅色保留白色阅读背景，深色使用配套底色。
+        - $formkit: radio
+          name: color_scheme
+          label: 默认明暗
+          value: system
+          options:
+            - label: 跟随系统
+              value: system
+            - label: 浅色
+              value: light
+            - label: 深色
+              value: dark
+          help: 访客首次访问时使用；访客主动切换后优先使用浏览器中记住的选择。
+          key: mochi_basic_color_scheme
+          options-class: flex flex-wrap gap-x-6 gap-y-2
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $formkit: select
+          name: accent_preset
+          label: 浅色强调色
+          value: mochi
+          options:
+            - value: mochi
+              label: 晴空蓝（默认）
+            - value: purple
+              label: 鸢尾紫
+            - value: forest
+              label: 青竹绿
+            - value: rose
+              label: 石榴红
+            - value: wheat
+              label: 琥珀金
+            - value: sunset
+              label: 落日橙
+            - value: sakura
+              label: 蔷薇粉
+            - value: custom
+              label: 自定义
+          id: mochi_accent_preset
+          key: mochi_basic_accent_preset
+          help: 站点默认配色。访客在控制中心或个人主页选择的配色优先，仅保存在该浏览器。
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $formkit: color
+          name: accent_light
+          label: 自定义强调色（浅色）
+          value: ""
+          help: 留空使用晴空蓝；过亮或过暗的颜色会自动调整。
+          format: hex
+          validation: matches:/^#[0-9a-fA-F]{6}$/
+          if: $get(mochi_accent_preset).value === 'custom'
+          preserve: true
+          key: mochi_basic_accent_light
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+          id: mochi_accent_light
+        - $formkit: select
+          name: accent_preset_dark
+          label: 深色强调色
+          value: inherit
+          help: 跟随浅色方案时，使用同一配色的深色版本。
+          options:
+            - value: inherit
+              label: 跟随浅色方案（默认）
+            - value: mochi
+              label: 晴空蓝
+            - value: purple
+              label: 鸢尾紫
+            - value: forest
+              label: 青竹绿
+            - value: rose
+              label: 石榴红
+            - value: wheat
+              label: 琥珀金
+            - value: sunset
+              label: 落日橙
+            - value: sakura
+              label: 蔷薇粉
+            - value: custom
+              label: 自定义
+          id: mochi_accent_preset_dark
+          key: mochi_basic_accent_preset_dark
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $formkit: color
+          name: accent_dark
+          label: 自定义强调色（深色）
+          value: ""
+          help: 留空使用晴空蓝；自动搭配深色背景并调整对比度。
+          format: hex
+          validation: matches:/^#[0-9a-fA-F]{6}$/
+          if: $get(mochi_accent_preset_dark).value === 'custom' || ($get(mochi_accent_preset_dark).value === 'inherit' && $get(mochi_accent_preset).value === 'custom')
+          preserve: true
+          key: mochi_basic_accent_dark
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $formkit: switch
+          name: grid_background
+          label: 显示网格背景
+          value: true
+          help: 用于页头、个人主页和页脚。
+          key: mochi_basic_grid_background
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $el: div
+          key: mochi_basic_section_7
+          attrs:
+            class: mochi-settings-section
+            style: *mochi-settings-accent
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 交互体验
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 动效始终遵循访客系统的“减少动态效果”偏好。
+        - $formkit: radio
+          name: motion
+          label: 装饰动效
+          value: full
+          help: 选择“减少”会关闭装饰性入场、数字递增、封面与明暗切换过渡。
+          options:
+            - value: full
+              label: 完整（遵循系统偏好）
+            - value: reduced
+              label: 减少装饰动效
+          key: mochi_basic_motion
+          options-class: flex flex-wrap gap-x-6 gap-y-2
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $formkit: switch
+          name: sound_enabled
+          label: 操作音效
+          value: true
+          help: 明暗切换、菜单操作等交互的声音反馈。
+          key: mochi_basic_sound_enabled
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $formkit: switch
+          name: quick_actions_enabled
+          label: 启用快捷操作菜单
+          value: true
+          help: 鼠标右键打开快捷操作；Shift＋右键保留浏览器菜单。
+          key: mochi_basic_quick_actions_enabled
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $el: div
+          key: mochi_basic_section_11
+          attrs:
+            class: mochi-settings-section
+            style: *mochi-settings-accent
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 社交链接
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 在页脚显示，可在页脚设置中控制显示。
+        - $formkit: array
+          name: social_links
+          label: 社交链接
+          value: []
+          itemLabels:
+            - type: text
+              label: $value.label
+          children:
+            - $formkit: text
+              name: label
+              label: 名称
+              validation: required
+            - $formkit: url
+              name: url
+              label: 链接
+              validation: required|url
+            - $formkit: iconify
+              name: icon
+              label: 图标
+              format: dataurl
+              help: 留空使用链接图标。
+            - $formkit: color
+              name: hover_color
+              label: 悬停色
+              value: ""
+              help: 留空使用主题配色；自选颜色需在浅色和深色下都看得清。
+          key: mochi_basic_social_links
+          addLabel: 添加社交链接
+          emptyText: 添加在页脚展示的社交账号
+          help: 拖动调整页脚顺序；显示开关在“页脚”，RSS 由插件提供。
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+        - $el: div
+          key: mochi_basic_section_13
+          attrs:
+            class: mochi-settings-section
+            style: *mochi-settings-accent
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 建站日期
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 供博客侧栏运行天数与页脚版权年份共用。
+        - $formkit: date
+          name: site_start_date
+          label: 建站日期
+          value: ""
+          help: 博客侧栏需勾选“全站统计与运行天数”。留空或填写未来日期时，侧栏隐藏运行天数。
+          key: mochi_basic_site_start_date
+          outer-class: mochi-settings-field
+          __raw__sectionsSchema:
+            outer:
+              attrs:
+                style: *mochi-settings-accent
+    - group: header
+      label: 导航
+      formSchema:
+        - $cmp: MochiSettingsAccent
+          key: mochi_header_accent
+          props:
+            group: header
+        - $el: div
+          key: mochi_header_section_0
+          attrs:
+            class: mochi-settings-section mochi-settings-section-first
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 导航入口
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 菜单内容在 Halo“菜单”管理；站点 Logo 与标题在“系统设置”修改。
+        - $formkit: menuSelect
+          name: menu_name
+          label: 导航菜单
+          value: ""
+          clearable: true
+          placeholder: 使用 Halo 主菜单
+          key: mochi_header_menu_name
+          help: 留空使用 Halo 主菜单；添加、排序和设置子菜单请前往 Halo“菜单”。
+          outer-class: mochi-settings-field
+        - $formkit: singlePageSelect
+          name: home_page
+          label: Logo 与标题指向的页面
+          value: ""
+          clearable: true
+          placeholder: 默认：首页（博客列表）
+          help: 可选择已发布的公开页面；不可访问时回到首页。
+          key: mochi_header_home_page
+          outer-class: mochi-settings-field
+    - group: blog
+      label: 博客列表
+      formSchema:
+        - $cmp: MochiSettingsAccent
+          key: mochi_blog_accent
+          props:
+            group: blog
+        - $el: div
+          key: mochi_blog_section_3
+          attrs:
+            class: mochi-settings-section mochi-settings-section-first
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 博客列表卡片
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 博客首页和分页共用此处的卡片设置。每页文章数在 Halo“系统设置”调整。
+        - $formkit: switch
+          name: show_card_cover
+          label: 显示列表封面
+          value: true
+          help: 控制博客首页和分页中的卡片封面。文章详情的封面可单独设置。
+          key: mochi_blog_show_card_cover
+          outer-class: mochi-settings-field
+        - $formkit: checkbox
+          name: card_meta
+          label: 卡片信息
+          value:
+            - date
+            - author
+            - categories
+            - visits
+            - likes
+            - comments
+          options:
+            - value: date
+              label: 发布日期
+            - value: author
+              label: 真实作者
+            - value: categories
+              label: 分类
+            - value: visits
+              label: 阅读数
+            - value: likes
+              label: 点赞数
+            - value: comments
+              label: 评论数
+          key: mochi_blog_card_meta
+          help: 只影响博客列表卡片；可全部取消，不改变文章详情和归档列表。
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_blog_section_0
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 桌面侧栏
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 宽屏显示选中的模块；手机使用单栏文章列表。
+        - $formkit: checkbox
+          name: sidebar_modules
+          label: 桌面侧栏模块
+          value:
+            - profile
+            - stats
+            - categories
+            - tags
+          help: 全部取消后，宽屏的文章列表使用侧栏空间。
+          options:
+            - value: profile
+              label: 作者／站点资料
+            - value: stats
+              label: 全站统计与运行天数
+            - value: categories
+              label: 分类
+            - value: tags
+              label: 标签
+          key: mochi_blog_sidebar_modules
+          outer-class: mochi-settings-field
+        - $formkit: userSelect
+          name: author_name
+          label: 展示作者
+          value: ""
+          clearable: true
+          placeholder: 使用站点信息
+          help: 用于侧栏资料及未单独填写的主页名称，不改变文章署名。
+          key: mochi_blog_author_name
+          outer-class: mochi-settings-field
+    - group: post
+      label: 文章阅读
+      formSchema:
+        - $cmp: MochiSettingsAccent
+          key: mochi_post_accent
+          props:
+            group: post
+        - $el: div
+          key: mochi_post_section_0
+          attrs:
+            class: mochi-settings-section mochi-settings-section-first
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 正文排版
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 适用于文章、普通页面与关于页正文，不改变代码文字大小。
+        - $formkit: radio
+          name: body_size
+          label: 正文字号
+          value: standard
+          # 旧 comfortable 与 large 同为 18px，只显示一个“较大”，不重写保存值。
+          options:
+            if: $get(mochi_body_size).value === 'comfortable'
+            then:
+              - value: small
+                label: 较小（15px）
+              - value: standard
+                label: 标准（16px）
+              - value: comfortable
+                label: 较大（18px）
+            else:
+              - value: small
+                label: 较小（15px）
+              - value: standard
+                label: 标准（16px）
+              - value: large
+                label: 较大（18px）
+          id: mochi_body_size
+          key: mochi_post_body_size
+          help: 正文分别为 15、16、18px；标题协调缩放，代码字号保持不变。
+          options-class: flex flex-wrap gap-x-6 gap-y-2
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_post_section_3
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 文章详情
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 顶部的上一篇、下一篇入口在对应文章的“元数据”内设置。
+        - $formkit: switch
+          name: show_cover
+          label: 显示正文封面
+          value: true
+          help: 关闭后收起正文前的封面。文章内的图片、列表封面和分享海报独立显示。
+          key: mochi_post_show_cover
+          outer-class: mochi-settings-field
+        - $formkit: checkbox
+          name: meta
+          label: 详情显示信息
+          value:
+            - author
+            - date
+            - visits
+            - comments
+            - likes
+          help: 隐藏数字不关闭评论或点赞；分享海报仍包含作者与日期。
+          options:
+            - value: author
+              label: 真实作者
+            - value: date
+              label: 发布日期
+            - value: visits
+              label: 阅读数
+            - value: comments
+              label: 评论数
+            - value: likes
+              label: 点赞数
+          key: mochi_post_meta
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_post_share_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 分享与传播
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 保留原生文章链接，二维码与分享海报在访客浏览器生成。
+        - $formkit: checkbox
+          name: share_channels
+          label: 分享渠道
+          value:
+            - wechat
+            - qq
+            - weibo
+            - x
+            - telegram
+            - facebook
+            - poster
+          options:
+            - label: 微信（二维码）
+              value: wechat
+            - label: QQ（二维码）
+              value: qq
+            - label: 微博
+              value: weibo
+            - label: X
+              value: x
+            - label: Telegram
+              value: telegram
+            - label: Facebook
+              value: facebook
+            - label: 海报
+              value: poster
+          help: 按此顺序展示；全部取消后仍可复制文章链接。
+          key: mochi_post_share_channels
+          outer-class: mochi-settings-field
+    - group: home
+      label: 个人主页
+      formSchema:
+        - $cmp: MochiSettingsAccent
+          key: mochi_home_accent
+          props:
+            group: home
+        - $el: div
+          key: mochi_home_section_0
+          attrs:
+            class: mochi-settings-section mochi-settings-section-first
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 首屏介绍
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 先在 Halo“页面”发布使用“个人主页”模板的页面；Logo 跳转目标在“导航”设置。博客根路径仍展示文章列表。
+        - $formkit: text
+          name: welcome
+          label: 欢迎语
+          value: ""
+          help: 留空显示“嗨！🤟”。
+          key: mochi_home_welcome
+          placeholder: 嗨！🤟
+          outer-class: mochi-settings-field
+        - $formkit: text
+          name: english_name
+          label: 强调名称
+          value: ""
+          help: 大标题中的彩色名称；留空不显示。
+          key: mochi_home_english_name
+          placeholder: 例如：Mochi
+          outer-class: mochi-settings-field
+        - $formkit: text
+          name: chinese_name
+          label: 主页名称
+          value: ""
+          help: 留空使用“博客列表”的展示作者，未指定时使用本页作者。
+          key: mochi_home_chinese_name
+          placeholder: 留空跟随展示作者
+          outer-class: mochi-settings-field
+        - $formkit: textarea
+          name: description
+          label: 个人描述
+          value: ""
+          help: 仅支持文本；留空使用站点副标题。
+          key: mochi_home_description
+          rows: 3
+          placeholder: 介绍你正在关注或记录的事
+          outer-class: mochi-settings-field
+        - $formkit: singlePageSelect
+          name: about_page
+          label: 关于我页面
+          value: ""
+          clearable: true
+          placeholder: 不显示入口
+          help: 仅链接到已发布的公开页面。
+          key: mochi_home_about_page
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_home_toolkit_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 技术栈与工具
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 位于换色按钮下方；图标支持悬停显示名称，留空的列表自动隐藏。
+        - $formkit: array
+          name: technologies
+          label: 技术栈
+          value: []
+          itemLabels:
+            - type: text
+              label: $value.name
+          children:
+            - $formkit: text
+              name: name
+              label: 名称
+              validation: required
+            - $formkit: iconify
+              name: icon
+              label: 图标
+              format: dataurl
+              help: 可选；未选择图标时直接显示名称。
+            - $formkit: url
+              name: url
+              label: 链接
+              help: 留空时不跳转。
+              validation: url
+            - $formkit: color
+              name: hover_color
+              label: 悬停色
+              value: ""
+              help: 留空使用主题强调色。
+          help: 显示在个人介绍下方。
+          key: mochi_home_technologies
+          addLabel: 添加技术
+          emptyText: 添加常用技术
+          outer-class: mochi-settings-field
+        - $formkit: array
+          name: tools
+          label: 工具
+          value: []
+          itemLabels:
+            - type: text
+              label: $value.name
+          children:
+            - $formkit: text
+              name: name
+              label: 名称
+              validation: required
+            - $formkit: iconify
+              name: icon
+              label: 图标
+              format: dataurl
+              help: 可选；未选择图标时直接显示名称。
+            - $formkit: url
+              name: url
+              label: 链接
+              help: 留空时不跳转。
+              validation: url
+            - $formkit: color
+              name: hover_color
+              label: 悬停色
+              value: ""
+              help: 留空使用主题强调色。
+          help: 与技术栈并列显示。
+          key: mochi_home_tools
+          addLabel: 添加工具
+          emptyText: 添加常用工具
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_home_writing_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 写作足迹
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 桌面位于介绍右侧，平板和手机位于介绍下方；访客可查看各时段的文章。
+        - $formkit: switch
+          name: show_statistics
+          label: 显示写作统计卡片
+          value: true
+          help: 统计近 12 个日历月（本月计至今天）的发文分布和发文天数；公开文章数与累计阅读为全时段，不含隐藏文章。
+          id: mochi_show_statistics
+          key: mochi_home_show_statistics
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_home_recent_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 近期内容
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 桌面双栏、手机纵排；只开启一栏或另一栏无公开内容时自然铺满。
+        - $formkit: switch
+          name: show_recent_writing
+          label: 显示近期写作
+          value: true
+          help: 最多显示 4 篇公开、未隐藏的文章；第一篇展示摘要，无内容时收起。
+          key: mochi_home_show_recent_writing
+          outer-class: mochi-settings-field
+        - $formkit: switch
+          name: show_recent_moments
+          label: 显示最近瞬间
+          value: true
+          help: 需要瞬间插件 Moments ≥1.19.0。最多显示 4 条公开瞬间，保留标签和两行文字，不展示媒体；无内容时收起。
+          key: mochi_home_show_recent_moments
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_home_projects_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 精选作品
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 展示主题、插件或个人项目；列表顺序就是主页展示顺序。
+        - $formkit: switch
+          name: show_projects
+          label: 显示精选作品
+          value: true
+          help: 显示在近期内容之后；关闭保留已填作品，列表为空时自动收起。
+          key: mochi_home_show_projects
+          id: mochi_home_show_projects
+          outer-class: mochi-settings-field
+        - $formkit: array
+          name: projects
+          label: 作品列表
+          addLabel: 添加作品
+          emptyText: 添加想在主页展示的作品
+          help: 拖动调整顺序。桌面三列、平板两列、手机单卡；更多作品可横向浏览。示例 Mochi 需先选择已发布的介绍页，或改填外部地址。
+          itemLabels:
+            - type: image
+              label: $value.logo
+            - type: text
+              label: $value.name
+          value:
+            - name: Mochi
+              description: 一款注重阅读体验与视觉细节的 Halo 博客主题。
+              kind: Halo 主题
+              status: building
+              cover: /themes/theme-mochi/assets/images/mochi-preview.jpg?v=3
+              logo: /themes/theme-mochi/assets/images/mochi-mark.webp
+              tags: [Halo, TypeScript, Vite]
+              link_type: page
+              url: ""
+              page: ""
+              link_label: 查看项目
+              source_url: ""
+          children:
+            - $formkit: text
+              name: name
+              label: 作品名称
+              validation: required
+            - $formkit: textarea
+              name: description
+              label: 一句话简介
+              help: 简要说明用途与特点，前台最多显示两行。
+            - $formkit: text
+              name: kind
+              label: 作品类型
+              help: 如 Halo 主题、插件、小工具；留空不显示。
+            - $formkit: select
+              name: status
+              label: 维护状态
+              value: ""
+              options:
+                - label: 不显示
+                  value: ""
+                - label: 开发中
+                  value: building
+                - label: 持续维护
+                  value: active
+                - label: 已归档
+                  value: archived
+            - $formkit: attachment
+              name: cover
+              label: 界面预览图
+              accepts: [image/png, image/jpeg, image/webp, image/avif]
+              width: 16rem
+              aspectRatio: 16/10
+              help: 建议使用完整的 16:10 浏览器视口截图，避免只截取局部。图片铺满预览区，其他比例从顶部对齐适度裁剪，不拉伸；留空时以图标与名称生成简洁封面。
+            - $formkit: attachment
+              name: logo
+              label: 作品图标
+              accepts: [image/png, image/jpeg, image/webp, image/svg+xml]
+              help: 可选，用在作品名称旁；不填则仅显示名称。
+            - $formkit: list
+              name: tags
+              label: 技术标签
+              itemType: string
+              max: 3
+              addLabel: 添加标签
+              children:
+                - $formkit: text
+                  index: $index
+              help: 可选，最多三个；按填写顺序显示。
+            - $formkit: select
+              name: link_type
+              label: 主要入口类型
+              value: external
+              options:
+                - label: 外部地址
+                  value: external
+                - label: 站内介绍页
+                  value: page
+            - $formkit: url
+              if: "$value.link_type !== 'page'"
+              name: url
+              label: 作品地址
+              validation: required|url
+              help: 填写完整 HTTP(S) 地址，可指向在线体验、官网或仓库。
+              preserve: true
+              key: mochi_project_url
+            - $formkit: singlePageSelect
+              if: "$value.link_type === 'page'"
+              name: page
+              label: 作品介绍页
+              clearable: true
+              placeholder: 选择已发布的公开页面
+              validation: required
+              help: 使用该页面的永久链接。页面删除、取消发布或设为非公开后，主页隐藏这项作品。
+              preserve: true
+              key: mochi_project_page
+            - $formkit: text
+              name: link_label
+              label: 入口文字
+              help: 留空显示“了解作品”；也可填写“在线体验”“查看项目”等。
+            - $formkit: url
+              name: source_url
+              label: 源码地址
+              validation: url
+              help: 可选的独立入口；与主要入口完全相同时不重复显示。
+          key: mochi_home_projects
+          if: $get(mochi_home_show_projects).value
+          preserve: true
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_home_photos_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 镜头片刻
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 从图库精选照片，桌面拼贴、手机自适应，并支持大图浏览。
+        - $formkit: switch
+          name: show_photos
+          id: mochi_home_show_photos
+          label: 显示照片模块
+          value: true
+          help: 需要图库插件 Photos ≥2.1.2。最多展示 5 张；无匹配照片时收起，关闭后保留筛选与标题。
+          key: mochi_home_show_photos
+          outer-class: mochi-settings-field
+        - $formkit: text
+          if: $get(mochi_home_show_photos).value
+          name: photos_title
+          preserve: true
+          label: 照片章节标题
+          placeholder: 镜头片刻
+          help: 留空使用“镜头片刻”。
+          key: mochi_home_photos_title
+          outer-class: mochi-settings-field
+        - $formkit: text
+          if: $get(mochi_home_show_photos).value
+          name: photos_eyebrow
+          preserve: true
+          label: 照片章节英文小标题
+          placeholder: THROUGH THE LENS
+          help: 留空使用“THROUGH THE LENS”。
+          key: mochi_home_photos_eyebrow
+          outer-class: mochi-settings-field
+        - $formkit: text
+          if: $get(mochi_home_show_photos).value
+          name: photos_tag
+          preserve: true
+          label: 照片筛选标签
+          value: 主页精选
+          help: 先在图库给照片添加同名标签，再填写这里；按图库默认顺序取前 5 张，第一张为主图。留空使用“主页精选”，不会改变已有分组。
+          key: mochi_home_photos_tag
+          outer-class: mochi-settings-field
+    - group: footer
+      label: 页脚
+      formSchema:
+        - $cmp: MochiSettingsAccent
+          key: mochi_footer_accent
+          props:
+            group: footer
+        - $el: div
+          key: mochi_footer_section_0
+          attrs:
+            class: mochi-settings-section mochi-settings-section-first
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 页脚内容
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 社交链接在“全局设置”维护；菜单内容在 Halo“菜单”管理。
+        - $formkit: textarea
+          name: description
+          label: 简介
+          value: ""
+          help: 留空使用站点副标题。
+          key: mochi_footer_description
+          rows: 3
+          outer-class: mochi-settings-field
+        - $formkit: menuSelect
+          name: menu_name
+          label: 页脚菜单
+          value: ""
+          clearable: true
+          placeholder: 不显示菜单
+          help: 按子菜单分组展示；没有子项的链接放在“导航”组。
+          key: mochi_footer_menu_name
+          outer-class: mochi-settings-field
+        - $formkit: switch
+          name: show_social
+          label: 显示社交链接
+          value: true
+          help: 不影响 RSS 订阅入口。
+          id: mochi_show_social
+          key: mochi_footer_show_social
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_footer_copyright_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 版权年份
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 与“全局设置”的建站日期配合，不需要每年手动更新。
+        - $formkit: number
+          name: start_year
+          label: 版权起始年份（可选）
+          help: 留空使用建站日期年份，未填日期则使用当前年。
+          min: 1
+          max: 9999
+          key: mochi_footer_start_year
+          validation: number|between:1,9999
+          placeholder: 自动使用建站年份
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_footer_filing_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 备案信息
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 按需填写；未填写的备案条目不会展示。
+        - $formkit: text
+          name: icp_number
+          label: ICP 备案号
+          value: ""
+          help: 留空隐藏。
+          key: mochi_footer_icp_number
+          placeholder: 填写完整 ICP 备案号
+          outer-class: mochi-settings-field
+        - $formkit: text
+          name: police_number
+          label: 公安备案号
+          value: ""
+          help: 留空隐藏。
+          id: mochi_police_number
+          key: mochi_footer_police_number
+          placeholder: 填写完整公安备案号
+          outer-class: mochi-settings-field
+        - $formkit: url
+          name: police_url
+          label: 公安备案链接
+          value: https://beian.mps.gov.cn/#/query/webSearch
+          help: 可填写备案详情链接；留空使用公安备案查询入口。
+          if: $get(mochi_police_number).value
+          preserve: true
+          key: mochi_footer_police_url
+          validation: url
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_footer_license_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 内容许可
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 说明站点内容的使用约定，不改变 Mochi 主题源码许可。
+        - $formkit: text
+          name: license_name
+          label: 内容许可名称
+          value: ""
+          help: 与链接同时填写后显示；留空隐藏。
+          key: mochi_footer_license_name
+          id: mochi_footer_license_name
+          placeholder: 例如：CC BY-NC-ND 4.0
+          outer-class: mochi-settings-field
+        - $formkit: url
+          name: license_url
+          label: 内容许可链接
+          value: ""
+          validation: url
+          help: 填写所选内容许可的说明页面。
+          __raw__sectionsSchema:
+            help:
+              children:
+                - $help
+                - " "
+                - $el: a
+                  attrs:
+                    href: https://creativecommons.org/licenses/
+                    target: _blank
+                    rel: noopener noreferrer
+                    class: underline
+                  children: 查看 Creative Commons 许可
+          key: mochi_footer_license_url
+          if: $get(mochi_footer_license_name).value
+          preserve: true
+          outer-class: mochi-settings-field
+        - $el: div
+          key: mochi_footer_theme_heading
+          attrs:
+            class: mochi-settings-section
+          children:
+            - $el: div
+              attrs:
+                class: mochi-settings-title
+              children:
+                - $el: span
+                  attrs:
+                    aria-hidden: "true"
+                    class: mochi-settings-marker
+                - 主题信息
+            - $el: p
+              attrs:
+                class: mochi-settings-description
+              children: 页脚末尾的主题更新入口。
+        - $formkit: switch
+          name: show_updates
+          label: 显示 Mochi 更新入口
+          value: true
+          help: 链接到主题版本更新页面。
+          key: mochi_footer_show_updates
+          outer-class: mochi-settings-field

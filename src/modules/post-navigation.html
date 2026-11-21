@@ -1,0 +1,27 @@
+<nav th:fragment="navigation(cursor)" class="post-navigation" th:aria-label="#{post.adjacent}">
+  <a
+    th:if="${cursor.hasPrevious()}"
+    class="neighbor"
+    th:href="@{${cursor.previous.status.permalink}}"
+    rel="prev"
+    ><span th:text="#{post.previous}"></span
+    ><strong th:text="${cursor.previous.spec.title}"></strong
+  ></a>
+  <div th:unless="${cursor.hasPrevious()}" class="neighbor is-disabled" aria-disabled="true">
+    <span th:text="#{post.previous}"></span><strong th:text="#{post.end}"></strong>
+  </div>
+  <a
+    th:if="${cursor.hasNext()}"
+    class="neighbor neighbor-next"
+    th:href="@{${cursor.next.status.permalink}}"
+    rel="next"
+    ><span th:text="#{post.next}"></span><strong th:text="${cursor.next.spec.title}"></strong
+  ></a>
+  <div
+    th:unless="${cursor.hasNext()}"
+    class="neighbor neighbor-next is-disabled"
+    aria-disabled="true"
+  >
+    <span th:text="#{post.next}"></span><strong th:text="#{post.end}"></strong>
+  </div>
+</nav>

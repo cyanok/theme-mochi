@@ -1,0 +1,31 @@
+<ul
+  th:fragment="socials(includeFeed)"
+  class="social-links"
+  th:if="${((not includeFeed or theme.config.footer?.show_social != false) and not #lists.isEmpty(theme.config.basic?.social_links)) or (includeFeed and pluginFinder.available('PluginFeed'))}"
+>
+  <li
+    th:each="social : ${theme.config.basic?.social_links}"
+    th:if="${not includeFeed or theme.config.footer?.show_social != false}"
+  >
+    <a
+      th:href="@{${social.url}}"
+      th:title="${social.label}"
+      th:aria-label="${social.label}"
+      th:data-social-color="${social.hover_color}"
+      rel="noopener"
+    >
+      <span
+        class="social-icon"
+        th:if="${not #strings.isEmpty(social.icon?.value)}"
+        aria-hidden="true"
+        th:data-social-icon="${social.icon.value}"
+        ><img th:src="${social.icon.value}" alt="" width="20" height="20"
+      /></span>
+      <svg th:unless="${not #strings.isEmpty(social.icon?.value)}" data-mingcute="link-line"></svg>
+      <span class="sr-only" th:text="${social.label}"></span>
+    </a>
+  </li>
+  <li th:if="${includeFeed and pluginFinder.available('PluginFeed')}">
+    <a th:href="@{/rss.xml}" title="RSS" aria-label="RSS"><svg data-mingcute="rss-2-line"></svg></a>
+  </li>
+</ul>

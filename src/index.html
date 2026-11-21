@@ -1,0 +1,119 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="${site.title}">Site Title</title>
+    <include src="count-up.html" />
+  </template>
+  <header class="page-header grid-background">
+    <div class="content-container">
+      <h1 th:text="#{blog.title}"></h1>
+      <p th:if="${not #strings.isEmpty(site.subtitle)}" th:text="${site.subtitle}"></p>
+    </div>
+  </header>
+  <div class="content-container blog-layout">
+    <div class="post-list">
+      <p class="empty-state" th:if="${#lists.isEmpty(posts.items)}" th:text="#{blog.empty}"></p>
+      <article
+        class="post-preview"
+        th:each="entry : ${posts.items}"
+        th:classappend="${entry.spec.pinned ? 'is-pinned' : ''}"
+      >
+        <div
+          class="post-card"
+          th:with="showCover=${theme.config.blog?.show_card_cover != false and not #strings.isEmpty(entry.spec.cover)},
+            meta=${theme.config.blog?.card_meta},
+            showDate=${meta == null or #lists.contains(meta, 'date')},
+            showAuthor=${meta == null or #lists.contains(meta, 'author')},
+            showVisits=${meta == null or #lists.contains(meta, 'visits')},
+            showLikes=${meta == null or #lists.contains(meta, 'likes')},
+            showComments=${meta == null or #lists.contains(meta, 'comments')}"
+          th:classappend="${showCover ? 'has-cover' : ''}"
+        >
+          <div class="post-card-cover" th:if="${showCover}">
+            <img th:src="${entry.spec.cover}" alt="" loading="lazy" />
+          </div>
+          <p class="pinned-label" th:if="${entry.spec.pinned}">
+            <svg data-mingcute="pin-2-fill"></svg> <span th:text="#{blog.pinned}"></span>
+          </p>
+          <p class="post-card-date">
+            <time
+              th:if="${showDate}"
+              th:datetime="${entry.spec.publishTime}"
+              th:text="${#temporals.format(entry.spec.publishTime, 'yyyy年MM月dd日')}"
+            ></time>
+            <span class="post-card-author-group" th:if="${showAuthor}">
+              <span aria-hidden="true" th:if="${showDate}">·</span>
+              <a
+                class="post-card-author"
+                th:href="@{${entry.owner.permalink}}"
+                th:text="${entry.owner.displayName}"
+                th:title="${entry.owner.displayName}"
+              ></a>
+            </span>
+            <th:block
+              th:if="${(meta == null or #lists.contains(meta, 'categories')) and not #lists.isEmpty(entry.categories)}"
+              th:with="categoryPaths=${entry.categories.![#vars.categoryFinder.getBreadcrumbs(metadata.name).![metadata.name]]}"
+            >
+              <!-- 只展示已关联分类中最具体的节点，父子同时关联时不重复显示祖先。 -->
+              <span
+                class="post-card-category-group"
+                th:each="category : ${entry.categories}"
+                th:if="${#lists.isEmpty(categoryPaths.?[contains(#vars.category.metadata.name) and get(size() - 1) != #vars.category.metadata.name])}"
+              >
+                <span aria-hidden="true" th:if="${showDate or showAuthor}">·</span>
+                <a
+                  class="post-card-category"
+                  th:href="@{${category.status.permalink}}"
+                  th:text="${category.spec.displayName}"
+                  th:title="${category.spec.displayName}"
+                ></a>
+              </span>
+            </th:block>
+          </p>
+          <h2>
+            <a
+              class="post-card-link"
+              th:href="@{${entry.status.permalink}}"
+              th:text="${entry.spec.title}"
+            ></a>
+          </h2>
+          <p
+            class="post-card-excerpt"
+            th:text="${#strings.isEmpty(entry.status.excerpt) or #strings.trim(entry.status.excerpt) == '...' or #strings.trim(entry.status.excerpt) == '…'} ? #{blog.noExcerpt} : ${entry.status.excerpt}"
+          ></p>
+          <p
+            class="post-card-stats"
+            th:if="${showVisits or showLikes or showComments}"
+            th:data-count-group="${(showVisits ? 1 : 0) + (showLikes ? 1 : 0) + (showComments ? 1 : 0)}"
+          >
+            <span class="post-card-visits" th:if="${showVisits}"
+              ><svg data-mingcute="chart-vertical-line"></svg
+              ><span
+                data-count
+                th:attr="data-count=${entry.stats.visit},data-count-format=#{post.visits('MOCHI_COUNT')}"
+                th:text="#{post.visits(${entry.stats.visit})}"
+              ></span></span
+            ><span aria-hidden="true" th:if="${showVisits and showLikes}">·</span
+            ><span
+              th:if="${showLikes}"
+              data-count
+              th:attr="data-count=${entry.stats.upvote},data-count-format=#{postAction.likes('MOCHI_COUNT')}"
+              th:text="#{postAction.likes(${entry.stats.upvote})}"
+            ></span
+            ><span aria-hidden="true" th:if="${showComments and (showVisits or showLikes)}">·</span
+            ><span
+              th:if="${showComments}"
+              data-count
+              th:attr="data-count=${entry.stats.comment},data-count-format=#{post.comments('MOCHI_COUNT')}"
+              th:text="#{post.comments(${entry.stats.comment})}"
+            ></span>
+          </p>
+          <span class="read-more" th:unless="${entry.spec.pinned}"
+            ><span th:text="#{blog.readMore}"></span><svg data-mingcute="right-small-fill"></svg
+          ></span>
+        </div>
+      </article>
+      <th:block th:replace="~{modules/collection :: pagination(${posts})}" />
+    </div>
+    <th:block th:replace="~{modules/sidebar :: blog}" />
+  </div>
+</include>

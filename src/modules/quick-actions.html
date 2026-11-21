@@ -1,0 +1,206 @@
+<th:block xmlns:th="https://www.thymeleaf.org" th:fragment="controls">
+  <div
+    id="quick-actions"
+    class="quick-menu"
+    data-quick-actions
+    popover="manual"
+    role="menu"
+    tabindex="-1"
+    hidden
+    th:aria-label="#{quick.title}"
+    th:data-current-post="${post != null ? post.metadata.name : ''}"
+    th:data-permalink="${post != null ? post.status.permalink : (singlePage != null ? singlePage.status.permalink : '')}"
+    th:data-copied="#{quick.copied}"
+    th:data-selection-copied="#{quick.selectionCopied}"
+    th:data-copy-selection="#{quick.copySelection}"
+    th:data-copy-link="#{quick.copyLink}"
+    th:data-copy-text-manual="#{quick.copyTextManual}"
+    th:data-copy-link-manual="#{quick.copyManual}"
+    th:data-empty="#{quick.empty}"
+    th:data-error="#{quick.error}"
+  >
+    <div class="quick-toolbar" role="group" th:aria-label="#{quick.browsing}">
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-quick-action="back"
+        th:aria-label="#{quick.back}"
+      >
+        <svg data-mingcute="arrow-left-line"></svg
+        ><span class="quick-tooltip" aria-hidden="true" th:text="#{quick.back}"></span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-quick-action="reload"
+        th:aria-label="#{quick.reload}"
+      >
+        <svg data-mingcute="refresh-2-line"></svg
+        ><span class="quick-tooltip" aria-hidden="true" th:text="#{quick.reload}"></span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-quick-action="top"
+        th:aria-label="#{action.backTop}"
+      >
+        <svg data-mingcute="arrow-up-line"></svg
+        ><span class="quick-tooltip" aria-hidden="true" th:text="#{action.backTop}"></span>
+      </button>
+      <button
+        th:if="${post != null and haloCommentEnabled}"
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-quick-action="comments"
+        th:aria-label="#{quick.comments}"
+      >
+        <svg data-mingcute="chat-1-line"></svg
+        ><span class="quick-tooltip" aria-hidden="true" th:text="#{quick.comments}"></span>
+      </button>
+    </div>
+    <div
+      class="quick-group"
+      data-quick-selection
+      hidden
+      role="group"
+      th:aria-label="#{quick.selection}"
+    >
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="copy-selection">
+        <svg data-mingcute="copy-2-line"></svg><span th:text="#{quick.copySelection}"></span>
+      </button>
+    </div>
+    <div class="quick-group" data-quick-link hidden role="group" th:aria-label="#{quick.link}">
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="open-link">
+        <svg data-mingcute="external-link-line"></svg><span th:text="#{quick.openLink}"></span>
+      </button>
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="copy-link">
+        <svg data-mingcute="link-line"></svg><span th:text="#{quick.copyLink}"></span>
+      </button>
+    </div>
+    <div class="quick-group" data-quick-image hidden role="group" th:aria-label="#{quick.image}">
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="open-image">
+        <svg data-mingcute="pic-line"></svg><span th:text="#{quick.openImage}"></span>
+      </button>
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="copy-image">
+        <svg data-mingcute="copy-2-line"></svg><span th:text="#{quick.copyImage}"></span>
+      </button>
+    </div>
+    <div class="quick-group" role="group" th:aria-label="#{quick.page}">
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="random">
+        <svg data-mingcute="shuffle-line"></svg><span th:text="#{quick.random}"></span>
+      </button>
+      <button
+        th:if="${pluginFinder.available('PluginSearchWidget')}"
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-quick-action="search"
+      >
+        <svg data-mingcute="search-line"></svg><span th:text="#{quick.search}"></span
+        ><kbd>Ctrl/⌘+F</kbd>
+      </button>
+      <button type="button" role="menuitem" tabindex="-1" data-quick-action="copy">
+        <svg data-mingcute="link-line"></svg><span th:text="#{quick.copy}"></span>
+      </button>
+    </div>
+    <div class="quick-group" role="group" th:aria-label="#{quick.preferences}">
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        class="scheme-toggle"
+        data-scheme-toggle
+        data-quick-action="scheme"
+        th:data-light-label="#{quick.light}"
+        th:data-dark-label="#{quick.dark}"
+      >
+        <svg data-mingcute="moon-line" data-scheme-target="dark"></svg>
+        <svg data-mingcute="sun-line" data-scheme-target="light"></svg>
+        <span data-scheme-target="dark" th:text="#{quick.dark}"></span>
+        <span data-scheme-target="light" th:text="#{quick.light}"></span>
+        <kbd>Shift+D</kbd>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-quick-action="help"
+        aria-haspopup="dialog"
+        aria-controls="quick-help"
+      >
+        <svg data-mingcute="keyboard-line"></svg><span th:text="#{quick.help}"></span>
+      </button>
+    </div>
+  </div>
+  <dialog id="quick-help" class="quick-dialog" aria-labelledby="quick-help-title">
+    <header>
+      <h2 id="quick-help-title" th:text="#{quick.helpTitle}"></h2>
+      <button
+        type="button"
+        class="icon-button"
+        data-close-quick-dialog
+        th:aria-label="#{action.close}"
+      >
+        <svg data-mingcute="close-line"></svg>
+      </button>
+    </header>
+    <div class="quick-dialog-body">
+      <dl class="quick-shortcuts">
+        <div th:if="${pluginFinder.available('PluginSearchWidget')}">
+          <dt><kbd>Ctrl/⌘+F</kbd></dt>
+          <dd th:text="#{quick.helpFind}"></dd>
+        </div>
+        <div>
+          <dt><kbd>Shift+D</kbd></dt>
+          <dd th:text="#{quick.helpScheme}"></dd>
+        </div>
+        <div>
+          <dt><kbd>Esc</kbd></dt>
+          <dd th:text="#{quick.helpEscape}"></dd>
+        </div>
+        <div>
+          <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
+          <dd th:text="#{quick.helpArrows}"></dd>
+        </div>
+        <div>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+          <dd th:text="#{quick.helpToolbar}"></dd>
+        </div>
+        <div>
+          <dt><kbd>Home</kbd> <kbd>End</kbd></dt>
+          <dd th:text="#{quick.helpEnds}"></dd>
+        </div>
+        <div>
+          <dt><kbd>Enter</kbd> <kbd>Space</kbd></dt>
+          <dd th:text="#{quick.helpExecute}"></dd>
+        </div>
+        <div>
+          <dt><kbd>Tab</kbd></dt>
+          <dd th:text="#{quick.helpTab}"></dd>
+        </div>
+      </dl>
+      <p th:text="#{quick.helpNative}"></p>
+    </div>
+  </dialog>
+  <dialog id="quick-copy" class="quick-dialog" aria-labelledby="quick-copy-title">
+    <header>
+      <h2 id="quick-copy-title" th:text="#{quick.copy}"></h2>
+      <button
+        type="button"
+        class="icon-button"
+        data-close-quick-dialog
+        th:aria-label="#{action.close}"
+      >
+        <svg data-mingcute="close-line"></svg>
+      </button>
+    </header>
+    <div class="quick-dialog-body">
+      <label for="quick-copy-url" th:text="#{quick.copyManual}"></label>
+      <textarea id="quick-copy-url" rows="3" readonly></textarea>
+    </div>
+  </dialog>
+</th:block>

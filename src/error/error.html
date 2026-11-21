@@ -1,0 +1,33 @@
+<!doctype html>
+<html xmlns:th="https://www.thymeleaf.org" th:lang="${#locale.toLanguageTag}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <include src="head.html" />
+    <title th:text="|${error.status} - ${site.title}|"></title>
+    <script type="module" src="/assets/js/main.ts"></script>
+  </head>
+  <body class="error-page grid-background">
+    <main id="main-content" tabindex="-1">
+      <div class="content-container">
+        <p class="error-code" th:text="${error.status}"></p>
+        <th:block th:switch="${error.status}">
+          <th:block th:case="404"
+            ><h1 th:text="#{error.notFound}"></h1>
+            <p th:text="#{error.notFoundDescription}"></p
+          ></th:block>
+          <th:block th:case="500"
+            ><h1 th:text="#{error.server}"></h1>
+            <p th:text="#{error.serverDescription}"></p
+          ></th:block>
+          <th:block th:case="*"
+            ><h1 th:text="#{error.other}"></h1>
+            <p th:text="#{error.otherDescription}"></p
+          ></th:block>
+        </th:block>
+        <a class="button" th:href="@{/}" th:text="#{error.home}"></a>
+      </div>
+    </main>
+    <halo:footer />
+  </body>
+</html>

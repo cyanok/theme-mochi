@@ -1,0 +1,81 @@
+<section
+  th:fragment="card"
+  class="writing-card"
+  data-writing-card
+  data-state="idle"
+  aria-labelledby="writing-title"
+  th:data-today="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"
+  th:data-loading="#{charts.loading}"
+  th:data-error="#{charts.error}"
+  th:data-count="#{writing.count}"
+  th:data-summary="#{writing.summary}"
+  th:data-empty="#{writing.empty}"
+  th:data-future="#{writing.future}"
+>
+  <div class="writing-heading">
+    <div>
+      <p class="writing-eyebrow" th:text="#{writing.eyebrow}"></p>
+      <h3 id="writing-title" th:text="#{writing.title}"></h3>
+    </div>
+    <a th:href="@{/archives}" class="writing-archive" th:aria-label="#{home.archives}"
+      ><svg data-mingcute="arrow-right-up-line"></svg
+    ></a>
+  </div>
+  <p
+    class="writing-summary enhanced-only"
+    data-writing-status
+    role="status"
+    th:text="#{charts.loading}"
+  ></p>
+  <button class="button" data-writing-retry type="button" hidden th:text="#{charts.retry}"></button>
+  <div class="writing-content" data-writing-content hidden>
+    <div class="writing-grid" data-writing-grid></div>
+    <div class="writing-legend">
+      <span th:text="#{writing.grouping}"></span
+      ><span class="writing-scale"
+        ><span>0</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i
+        ><i data-level="3"></i><i data-level="4"></i><span>4+</span></span
+      >
+    </div>
+    <dl class="writing-totals" data-count-group="3">
+      <div>
+        <dt th:text="#{writing.posts}"></dt>
+        <dd data-writing-total></dd>
+      </div>
+      <div>
+        <dt th:text="#{writing.visits}"></dt>
+        <dd data-writing-visits></dd>
+      </div>
+      <div>
+        <dt th:text="#{writing.days}"></dt>
+        <dd data-writing-days></dd>
+      </div>
+      <include src="count-up.html" />
+    </dl>
+    <p class="writing-help" th:text="#{writing.help}"></p>
+  </div>
+  <noscript><p th:text="#{writing.noJs}"></p></noscript>
+  <div class="writing-tooltip" id="writing-tooltip" role="tooltip" popover="manual" hidden></div>
+  <div class="writing-bridge" aria-hidden="true" popover="manual" hidden></div>
+  <section
+    class="writing-popover"
+    popover="manual"
+    id="writing-popover"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="writing-period"
+    hidden
+    tabindex="-1"
+  >
+    <div class="writing-popover-heading">
+      <div>
+        <h3 id="writing-period"></h3>
+        <p data-writing-count></p>
+      </div>
+      <button type="button" data-writing-close th:aria-label="#{writing.close}">
+        <svg data-mingcute="close-line"></svg>
+      </button>
+    </div>
+    <ul data-writing-list></ul>
+  </section>
+</section>

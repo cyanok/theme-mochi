@@ -1,0 +1,32 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${author.spec.displayName} - ${site.title}|"></title>
+  </template>
+  <header class="page-header grid-background">
+    <div class="content-container author-heading">
+      <span class="avatar profile-avatar" aria-hidden="true">
+        <svg data-mingcute="user-3-line" data-profile-icon></svg>
+        <img
+          th:if="${not #strings.isEmpty(author.spec.avatar)}"
+          th:src="${author.spec.avatar}"
+          data-profile-image
+          hidden
+          alt=""
+          width="64"
+          height="64"
+        />
+      </span>
+      <div>
+        <h1 th:text="${author.spec.displayName}"></h1>
+        <p th:if="${not #strings.isEmpty(author.spec.bio)}" th:text="${author.spec.bio}"></p>
+      </div>
+    </div>
+  </header>
+  <div class="content-container">
+    <p class="collection-total">
+      <span class="collection-count" th:text="#{collection.count(${posts.total})}"></span>
+    </p>
+    <th:block th:replace="~{modules/collection :: posts(${posts})}" />
+    <th:block th:replace="~{modules/collection :: pagination(${posts})}" />
+  </div>
+</include>

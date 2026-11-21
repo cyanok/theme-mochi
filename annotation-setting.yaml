@@ -1,0 +1,51 @@
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-mochi-post-navigation
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: switch
+      name: mochi.theme.halo.run/show-top-navigation
+      label: 显示顶部相邻文章导航
+      value: "true"
+      onValue: "true"
+      offValue: "false"
+      help: 仅控制顶部导航，底部相邻文章导航始终保留。
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-mochi-link-cover
+spec:
+  targetRef:
+    group: core.halo.run
+    kind: Link
+  formSchema:
+    - $formkit: attachment
+      name: theme-mochi/link-cover
+      label: 封面图片
+      value: ""
+      accepts:
+        - image/*
+      aspectRatio: 16/9
+      help: 建议使用 16:9 图片；需在所属分组开启“显示友链封面”。
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-mochi-link-group-cover
+spec:
+  targetRef:
+    group: core.halo.run
+    kind: LinkGroup
+  formSchema:
+    - $formkit: switch
+      name: theme-mochi/show-link-cover
+      label: 显示友链封面
+      value: "false"
+      onValue: "true"
+      offValue: "false"
+      help: 本组使用 16:9 封面，未设置时使用 Logo；关闭后使用紧凑卡片。

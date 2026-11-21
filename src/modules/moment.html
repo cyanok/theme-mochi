@@ -1,0 +1,118 @@
+<article th:fragment="card(moment)" class="moment-card" th:with="content=${moment.spec.content}">
+  <header class="moment-meta">
+    <div class="moment-identity">
+      <span class="moment-owner" th:if="${moment.owner != null}">
+        <img
+          th:if="${not #strings.isEmpty(moment.owner.avatar)}"
+          th:src="${moment.owner.avatar}"
+          alt=""
+          loading="lazy"
+        />
+        <span th:text="${moment.owner.displayName}"></span>
+      </span>
+    </div>
+    <ul
+      class="moment-tags"
+      th:if="${not #sets.isEmpty(moment.spec.tags)}"
+      th:aria-label="#{moments.tags}"
+    >
+      <li th:each="tag : ${moment.spec.tags}" th:text="|# ${tag}|"></li>
+    </ul>
+  </header>
+  <div class="moment-content">
+    <div
+      class="prose moment-text"
+      th:if="${not #strings.isEmpty(content.html)}"
+      th:utext="${content.html}"
+    ></div>
+    <div
+      class="moment-media"
+      th:data-error="#{moments.mediaError}"
+      th:data-photo="#{moments.photo('{0}')}"
+    >
+      <figure th:each="medium, iter : ${content.medium}">
+        <a
+          th:if="${medium.type.name == 'PHOTO'}"
+          th:href="${medium.url}"
+          target="_blank"
+          rel="noopener"
+          ><img th:src="${medium.url}" th:alt="#{moments.photo(${iter.count})}" loading="lazy"
+        /></a>
+        <video
+          th:if="${medium.type.name == 'VIDEO'}"
+          th:src="${medium.url}"
+          controls
+          preload="metadata"
+          playsinline
+          th:aria-label="#{moments.video(${iter.count})}"
+        ></video>
+        <audio
+          th:if="${medium.type.name == 'AUDIO'}"
+          th:src="${medium.url}"
+          controls
+          preload="metadata"
+          th:aria-label="#{moments.audio(${iter.count})}"
+        ></audio>
+        <p
+          class="form-help"
+          hidden
+          data-media-error
+          role="status"
+          th:text="#{moments.mediaError}"
+        ></p>
+      </figure>
+    </div>
+  </div>
+  <footer class="moment-actions">
+    <button
+      type="button"
+      class="button enhanced-only"
+      disabled
+      th:data-upvote="${moment.metadata.name}"
+      th:data-liked="#{moments.liked}"
+      th:data-success="#{postAction.likeSuccess}"
+      th:data-repeated="#{moments.likeRepeated}"
+      th:data-error="#{moments.likeError}"
+    >
+      <svg data-mingcute="thumb-up-line"></svg
+      ><span data-like-label th:text="#{moments.like}"></span
+      ><span data-like-count th:text="${moment.stats.upvote}"></span>
+    </button>
+    <noscript><span th:text="#{moments.likes(${moment.stats.upvote})}"></span></noscript>
+    <button
+      type="button"
+      class="button enhanced-only"
+      th:if="${haloCommentEnabled}"
+      data-toggle-comments
+      aria-expanded="false"
+      th:id="|comments-toggle-${moment.metadata.name}|"
+      th:aria-controls="|comments-${moment.metadata.name}|"
+    >
+      <svg data-mingcute="chat-3-line"></svg
+      ><span th:text="#{moments.comments(${moment.stats.approvedComment})}"></span>
+    </button>
+    <span
+      th:unless="${haloCommentEnabled}"
+      th:text="#{moments.comments(${moment.stats.approvedComment})}"
+    ></span>
+  </footer>
+  <section
+    class="moment-comments"
+    hidden
+    th:if="${haloCommentEnabled}"
+    th:id="|comments-${moment.metadata.name}|"
+    th:aria-labelledby="|comments-toggle-${moment.metadata.name}|"
+  >
+    <div class="comment-body"></div>
+    <template data-comment-template>
+      <halo:comment
+        group="moment.halo.run"
+        kind="Moment"
+        th:attr="name=${moment.metadata.name}"
+      ></halo:comment>
+    </template>
+  </section>
+  <noscript th:if="${haloCommentEnabled}"
+    ><p class="form-help" th:text="#{reading.commentsRequiresJs}"></p
+  ></noscript>
+</article>

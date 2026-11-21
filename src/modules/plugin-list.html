@@ -1,0 +1,48 @@
+<div th:fragment="pagination(result)" class="plugin-pagination" data-page-controls>
+  <div class="load-more enhanced-only" hidden>
+    <button
+      class="button"
+      type="button"
+      data-load-more
+      th:hidden="${not result.hasNext}"
+      th:text="#{plugins.more}"
+    ></button>
+    <p
+      data-page-status
+      role="status"
+      th:data-loading="#{plugins.loading}"
+      th:data-error="#{plugins.loadError}"
+      th:data-retry="#{plugins.retry}"
+      th:data-restoring="#{plugins.restoring}"
+    ></p>
+    <button
+      class="button"
+      type="button"
+      data-cancel-restore
+      hidden
+      th:text="#{plugins.cancelRestore}"
+    ></button>
+  </div>
+  <nav
+    class="plugin-page-navigation"
+    th:aria-label="#{plugins.pagination}"
+    th:if="${result.hasPrevious or result.hasNext}"
+  >
+    <a
+      class="button"
+      rel="prev"
+      th:if="${result.hasPrevious}"
+      th:href="@{${result.prevUrl}}"
+      th:text="#{pagination.previous}"
+    ></a>
+    <span th:text="#{plugins.page(${result.page}, ${result.totalPages})}"></span>
+    <a
+      class="button"
+      rel="next"
+      data-page-next
+      th:if="${result.hasNext}"
+      th:href="@{${result.nextUrl}}"
+      th:text="#{pagination.next}"
+    ></a>
+  </nav>
+</div>

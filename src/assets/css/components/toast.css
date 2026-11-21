@@ -1,0 +1,70 @@
+:root {
+  --toast-top: max(
+    calc(var(--site-header-bottom, 4.5rem) + 0.875rem),
+    calc(env(safe-area-inset-top) + 0.875rem)
+  );
+  --toast-clearance: calc(var(--toast-top) + 4rem);
+}
+.toast {
+  position: fixed;
+  inset: var(--toast-top) 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: min(
+    22.5rem,
+    calc(100% - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)))
+  );
+  margin: 0 auto;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  color: var(--color-heading);
+  box-shadow: var(--shadow-popover);
+  font: 0.8125rem/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) ease-out;
+}
+.toast.is-visible {
+  opacity: 1;
+  animation: toast-in var(--motion-fast) ease-out;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.toast::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+.toast .mingcute {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.0625rem;
+  color: var(--color-success);
+}
+.toast[data-kind="error"] .mingcute {
+  color: var(--color-danger);
+}
+/* A modal owns the viewport, so its toast clears the viewport edge instead of
+   the inert page header. Reserve equal space above and below before feedback
+   appears: asymmetric insets would center the dialog below the viewport center. */
+.toast-aware-dialog:is(.share-dialog, .link-application-dialog) {
+  --toast-top: calc(env(safe-area-inset-top) + 0.875rem);
+  --toast-clearance: max(calc(var(--toast-top) + 4rem), env(safe-area-inset-bottom));
+  inset-block: 0;
+  max-height: calc(100dvh - 2 * var(--toast-clearance));
+  margin-block: auto;
+}

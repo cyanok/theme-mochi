@@ -1,0 +1,23 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${tag.spec.displayName} - ${site.title}|"></title>
+  </template>
+  <header class="page-header grid-background">
+    <div class="content-container">
+      <nav class="breadcrumbs" th:aria-label="#{reading.tags}">
+        <ol>
+          <li><a th:href="@{/tags}" th:text="#{reading.tags}"></a></li>
+        </ol>
+      </nav>
+      <h1 th:text="|#${tag.spec.displayName}|"></h1>
+      <p class="collection-description" th:text="#{tag.description(${tag.spec.displayName})}"></p>
+    </div>
+  </header>
+  <div class="content-container">
+    <p class="collection-total">
+      <span class="collection-count" th:text="#{collection.count(${posts.total})}"></span>
+    </p>
+    <th:block th:replace="~{modules/collection :: posts(${posts})}" />
+    <th:block th:replace="~{modules/collection :: pagination(${posts})}" />
+  </div>
+</include>

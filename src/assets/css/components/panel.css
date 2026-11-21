@@ -1,0 +1,47 @@
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.panel-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem 0.5rem;
+}
+.panel-heading h2 {
+  color: var(--color-heading);
+  font-size: 1rem;
+}
+.panel-heading > a {
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  transition: color var(--motion-fast);
+}
+.panel-heading > a:is(:hover, :focus-visible) {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.empty-state {
+  padding: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--color-faint);
+}
+.panel-link {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 1rem 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-accent);
+}

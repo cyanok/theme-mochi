@@ -1,0 +1,18 @@
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@1.3.0
+  vite-plus: 1.3.0
+
+overrides:
+  vite@*: "catalog:"
+
+peerDependencyRules:
+  allowedVersions:
+    vite: "*"
+  allowAny:
+    - vite
+
+allowBuilds:
+  esbuild: true
+
+patchedDependencies:
+  "@halo-dev/vite-plugin-halo-theme@1.0.3": patches/@halo-dev__vite-plugin-halo-theme@1.0.3.patch

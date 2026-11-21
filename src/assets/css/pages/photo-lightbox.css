@@ -1,0 +1,240 @@
+.photo-lightbox-open {
+  overflow: hidden;
+  /* The root paints its retained scrollbar gutter outside the fixed overlay. */
+  background: light-dark(#f1f5f9, #19202d);
+}
+.mochi-photo-lightbox {
+  --pswp-bg: light-dark(#f1f5f9, #19202d);
+  --pswp-placeholder-bg: color-mix(in srgb, var(--pswp-bg) 94%, var(--color-text));
+  --pswp-icon-color: var(--color-text);
+  --pswp-icon-color-secondary: var(--color-soft);
+  --pswp-error-text-color: var(--color-text);
+  /* Size the controls to the viewport without widening the underlying page. */
+  width: 100vw;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+.mochi-photo-lightbox .pswp__icn-shadow {
+  display: none;
+}
+.mochi-photo-lightbox .pswp__button {
+  color: var(--color-text);
+}
+.mochi-photo-lightbox .pswp__icn {
+  color: var(--color-text);
+}
+.mochi-photo-lightbox .pswp__button--arrow .pswp__icn {
+  transform: none;
+}
+.mochi-photo-lightbox .pswp__counter {
+  margin-top: 0;
+  text-shadow: none;
+}
+.mochi-photo-lightbox .pswp__img {
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+.mochi-photo-lightbox .preview-image-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1rem;
+}
+.mochi-photo-lightbox .preview-image-status p {
+  flex-basis: 100%;
+  text-align: center;
+}
+.mochi-photo-lightbox .preview-image-status button,
+.mochi-photo-lightbox .pswp__error-msg button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  background: var(--color-panel);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.mochi-photo-lightbox a {
+  color: var(--color-accent);
+}
+.mochi-photo-lightbox .pswp__top-bar {
+  align-items: center;
+  padding-top: env(safe-area-inset-top);
+  min-height: 60px;
+}
+.mochi-photo-lightbox .pswp__photo-title {
+  position: absolute;
+  inset-inline: 120px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.mochi-photo-lightbox .pswp__counter {
+  font-variant-numeric: tabular-nums;
+  min-width: 6ch;
+}
+.mochi-photo-lightbox .pswp__photo-filmstrip {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 16px max(12px, env(safe-area-inset-bottom));
+  height: calc(144px + env(safe-area-inset-bottom));
+  text-align: center;
+  pointer-events: auto;
+}
+.mochi-photo-lightbox .pswp__photo-filmstrip--content {
+  height: calc(112px + env(safe-area-inset-bottom));
+}
+.mochi-photo-lightbox .pswp__photo-filmstrip p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.mochi-photo-lightbox .photo-album-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  gap: 8px;
+}
+.mochi-photo-lightbox .photo-album-status > button {
+  min-height: 32px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.mochi-photo-lightbox .photo-thumbnail-rail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.mochi-photo-lightbox .photo-thumbnail-list {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+.mochi-photo-lightbox .photo-thumbnail-list::-webkit-scrollbar {
+  display: none;
+}
+.mochi-photo-lightbox .photo-thumbnail-scroll {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.mochi-photo-lightbox .photo-thumbnail-scroll:hover:not(:disabled) {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+.mochi-photo-lightbox .photo-thumbnail-scroll:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.mochi-photo-lightbox .photo-thumbnail-scroll svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mochi-photo-lightbox .photo-thumbnail {
+  flex: 0 0 96px;
+  width: 96px;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.mochi-photo-lightbox .photo-thumbnail[aria-current="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+.mochi-photo-lightbox .photo-thumbnail:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+.mochi-photo-lightbox .photo-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 60px;
+  border-radius: 3px;
+  background: var(--color-soft);
+  object-fit: cover;
+}
+.mochi-photo-lightbox .photo-thumbnail span {
+  display: block;
+  margin-top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+.mochi-photo-lightbox :focus-visible {
+  outline: 2px solid var(--color-accent-focus);
+  outline-offset: -2px;
+}
+.mochi-photo-lightbox [hidden] {
+  display: none;
+}
+@media (width < 600px), (max-height: 500px) {
+  .mochi-photo-lightbox .pswp__photo-filmstrip {
+    height: calc(104px + env(safe-area-inset-bottom));
+  }
+  .mochi-photo-lightbox .pswp__photo-filmstrip--content {
+    height: calc(72px + env(safe-area-inset-bottom));
+  }
+  .mochi-photo-lightbox .photo-thumbnail {
+    flex-basis: 68px;
+    width: 68px;
+    padding: 3px;
+  }
+  .mochi-photo-lightbox .photo-thumbnail img {
+    height: 44px;
+  }
+  .mochi-photo-lightbox .photo-thumbnail span {
+    display: none;
+  }
+}
+@media (width < 600px) {
+  .mochi-photo-lightbox .pswp__photo-title {
+    inset-inline: 96px;
+    font-size: 0.875rem;
+  }
+  .mochi-photo-lightbox .pswp__button {
+    width: 44px;
+  }
+  .mochi-photo-lightbox .pswp__counter {
+    margin-left: 12px;
+    font-size: 0.8125rem;
+  }
+}

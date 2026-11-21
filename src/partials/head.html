@@ -1,0 +1,78 @@
+<link
+  th:if="${#strings.isEmpty(site.favicon)}"
+  rel="icon"
+  type="image/png"
+  sizes="64x64"
+  th:href="@{/assets/images/favicon.png}"
+/>
+<include src="preferences.html" />
+<script th:inline="javascript">
+  (() => {
+    const root = document.documentElement;
+    root.classList.add("js");
+    const navigationType = performance.getEntriesByType("navigation")[0]?.type;
+    const previous = history.state?.mochiScroll;
+    root.dataset.scrolled = String(
+      (navigationType === "reload" || navigationType === "back_forward") &&
+        previous?.scrolled === true,
+    );
+    root.dataset.backTopVisible = String(
+      (navigationType === "reload" || navigationType === "back_forward") &&
+        previous?.backTop === true,
+    );
+    // Read native restored scroll before paint; the deferred module is too late
+    // to choose the header's initial spacing and translucent background.
+    const updateHeader = () => {
+      root.dataset.scrolled = String(scrollY > 0);
+      root.dataset.backTopVisible = String(scrollY > 400);
+    };
+    requestAnimationFrame(updateHeader);
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    if (navigationType === "navigate" && !location.hash) {
+      root.classList.add("page-enter");
+    }
+    // Reserve the previous document's geometry while streamed HTML is arriving.
+    // Native scroll restoration can then run before the first paint, without hiding content.
+    if (
+      (navigationType === "reload" || navigationType === "back_forward") &&
+      !location.hash &&
+      previous?.width === innerWidth &&
+      previous.height > innerHeight
+    ) {
+      root.style.minHeight = `${previous.height}px`;
+      if (previous.commentBodyHeight > 0) {
+        root.style.setProperty("--restored-comment-body-height", `${previous.commentBodyHeight}px`);
+      }
+      if (previous.coverRatio > 0) {
+        root.style.setProperty("--restored-cover-ratio", previous.coverRatio);
+      }
+      if (previous.homePhotosHeight > 0) {
+        root.dataset.homePhotosRestoring = "true";
+        root.style.setProperty("--restored-home-photos-height", `${previous.homePhotosHeight}px`);
+      }
+      document.addEventListener("DOMContentLoaded", () => root.style.removeProperty("min-height"), {
+        once: true,
+      });
+    }
+    if (navigationType === "reload" && !location.hash) {
+      requestAnimationFrame(() => {
+        if (scrollY === 0) root.classList.add("page-enter");
+      });
+    }
+    const defaultScheme = /*[[${theme.config.basic?.color_scheme ?: 'system'}]]*/ "system";
+    let preference;
+    try {
+      preference = localStorage.getItem("mochi.color-scheme");
+    } catch {}
+    const scheme = preference === "light" || preference === "dark" ? preference : defaultScheme;
+    root.dataset.defaultScheme = defaultScheme;
+    root.dataset.colorScheme =
+      scheme === "system"
+        ? matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : scheme;
+    root.dataset.soundEnabled = /*[[${theme.config.basic?.sound_enabled != false}]]*/ true;
+    root.dataset.soundBase = /*[[@{/assets/sounds}]]*/ "/themes/theme-mochi/assets/sounds";
+  })();
+</script>

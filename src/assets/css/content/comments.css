@@ -1,0 +1,15 @@
+.comments {
+  margin-top: 2rem;
+  min-width: 0;
+}
+.comments > h2 {
+  margin-bottom: 1.5rem;
+  color: var(--color-heading);
+  font-size: 1.5rem;
+}
+.comment-body {
+  /* Stretch the plugin's mount into the reserved area so its native viewport
+     observer can see it on bottom restoration. No private widget lifecycle. */
+  display: grid;
+  min-height: var(--restored-comment-body-height, 0px);
+}

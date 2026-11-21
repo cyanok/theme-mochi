@@ -1,0 +1,141 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${post.spec.title} - ${site.title}|">Post Title</title>
+    <script type="module" src="/assets/js/post-interactions.ts"></script>
+  </template>
+
+  <article
+    class="post-page"
+    th:data-reader-post="${post.spec.visible?.toString() == 'PUBLIC' and post.spec.publish == true and post.spec.deleted != true and post.metadata.deletionTimestamp == null and post.status.phase?.toString() == 'PUBLISHED' and post.status.hideFromList != true ? post.metadata.name : null}"
+    th:data-reader-path="${post.status.permalink}"
+    th:with="cursor=${postFinder.cursor(post.metadata.name)}"
+  >
+    <header class="page-header grid-background">
+      <div class="content-container">
+        <div class="post-heading">
+          <div
+            class="post-categories"
+            th:if="${not #lists.isEmpty(post.categories)}"
+            th:with="categoryPaths=${post.categories.![#vars.categoryFinder.getBreadcrumbs(metadata.name).![metadata.name]]}"
+          >
+            <th:block th:each="category : ${post.categories}">
+              <a
+                th:if="${#lists.isEmpty(categoryPaths.?[contains(#vars.category.metadata.name) and get(size() - 1) != #vars.category.metadata.name])}"
+                th:href="@{${category.status.permalink}}"
+                th:text="${category.spec.displayName}"
+              ></a>
+            </th:block>
+          </div>
+          <h1 th:text="${post.spec.title}"></h1>
+          <p
+            th:if="${not #strings.isEmpty(post.status.excerpt)}"
+            th:text="${post.status.excerpt}"
+          ></p>
+        </div>
+      </div>
+    </header>
+    <div class="content-container post-meta" th:with="meta=${theme.config.post?.meta}">
+      <a
+        th:if="${meta == null or #lists.contains(meta, 'author')}"
+        th:href="@{${post.owner.permalink}}"
+      >
+        <span class="post-author-avatar" aria-hidden="true">
+          <svg data-mingcute="circle-user-line" data-profile-icon></svg>
+          <img
+            th:if="${not #strings.isEmpty(post.owner.avatar)}"
+            th:src="${post.owner.avatar}"
+            data-profile-image
+            hidden
+            alt=""
+            width="20"
+            height="20"
+          />
+        </span>
+        <span th:text="${post.owner.displayName}"></span>
+      </a>
+      <time
+        th:if="${meta == null or #lists.contains(meta, 'date')}"
+        th:datetime="${post.spec.publishTime}"
+      >
+        <svg data-mingcute="calendar-2-line"></svg>
+        <span th:text="${#temporals.format(post.spec.publishTime, 'yyyy年MM月dd日')}"></span>
+      </time>
+      <span th:if="${meta == null or #lists.contains(meta, 'visits')}"
+        ><svg data-mingcute="eye-2-line"></svg
+        ><span th:text="${post.stats.visit}" aria-hidden="true"></span
+        ><span class="sr-only" th:text="#{post.visits(${post.stats.visit})}"></span
+      ></span>
+      <a
+        href="#comments"
+        data-comment-jump
+        th:if="${haloCommentEnabled and (meta == null or #lists.contains(meta, 'comments'))}"
+        th:aria-label="#{postAction.comments(${post.stats.comment})}"
+        th:title="#{reading.comments}"
+      >
+        <svg data-mingcute="chat-1-line"></svg><span th:text="${post.stats.comment}"></span>
+      </a>
+    </div>
+    <div class="content-container reading-layout">
+      <div class="reading-main">
+        <div class="reading-line">
+          <div
+            class="top-navigation"
+            th:if="${post.metadata.annotations?.get('mochi.theme.halo.run/show-top-navigation') != 'false'}"
+          >
+            <th:block th:replace="~{modules/post-navigation :: navigation(${cursor})}" />
+          </div>
+          <a
+            class="post-cover-link"
+            th:if="${theme.config.post?.show_cover != false and not #strings.isEmpty(post.spec.cover)}"
+            th:href="${post.spec.cover}"
+            data-content-preview="true"
+          >
+            <img class="post-cover" th:src="${post.spec.cover}" th:alt="#{post.cover}" />
+          </a>
+          <div
+            id="article-content"
+            class="prose"
+            th:data-content-preview="${not pluginFinder.available('PluginLightGallery')}"
+            th:utext="${post.content.content}"
+          ></div>
+          <th:block th:replace="~{modules/post-navigation :: navigation(${cursor})}" />
+          <div class="post-footer">
+            <div class="post-tags" th:if="${not #lists.isEmpty(post.tags)}">
+              <span th:text="#{post.taggedIn}"></span>
+              <ul class="tag-cloud" role="list">
+                <li th:each="tag : ${post.tags}">
+                  <a
+                    th:href="@{${tag.status.permalink}}"
+                    th:text="|#${tag.spec.displayName}|"
+                    th:title="${tag.spec.displayName}"
+                  ></a>
+                </li>
+              </ul>
+            </div>
+            <th:block th:replace="~{modules/post-actions :: actions}" />
+          </div>
+        </div>
+        <section
+          id="comments"
+          class="comments"
+          tabindex="-1"
+          th:if="${haloCommentEnabled}"
+          aria-labelledby="comments-title"
+        >
+          <h2 id="comments-title" th:text="#{reading.comments}"></h2>
+          <div class="comment-body">
+            <halo:comment
+              group="content.halo.run"
+              kind="Post"
+              th:attr="name=${post.metadata.name}"
+            />
+          </div>
+          <noscript><p th:text="#{reading.commentsRequiresJs}"></p></noscript>
+        </section>
+      </div>
+      <div class="reading-sidebar-mount"><th:block th:replace="~{modules/reading :: tools}" /></div>
+    </div>
+    <th:block th:replace="~{modules/reading :: mobile}" />
+    <th:block th:replace="~{modules/article-share :: dialog}" />
+  </article>
+</include>

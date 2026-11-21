@@ -1,0 +1,49 @@
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.scheme-transition::view-transition-old(root),
+.scheme-transition::view-transition-new(root),
+.scheme-transition::view-transition-group(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.scheme-transition::view-transition-image-pair(root) {
+  isolation: auto;
+}
+.scheme-transition::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep feedback for menus, loading and results; remove decorative travel. */
+:root[data-motion="reduced"] :is(.page-header h1, .page-header p, .home-identity, .post-preview) {
+  animation: none;
+}
+:root[data-motion="reduced"]
+  :is(
+    .post-card-cover,
+    .post-card h2,
+    .post-card-date,
+    .post-card-excerpt,
+    .post-card-stats,
+    .read-more .mingcute
+  ) {
+  transition: none;
+}
+:root[data-motion="reduced"] .post-card:is(:hover, :focus-within) .read-more .mingcute {
+  transform: none;
+}

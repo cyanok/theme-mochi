@@ -1,0 +1,97 @@
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 1rem/1.6 var(--font-sans);
+}
+main {
+  flex: 1;
+  min-width: 0;
+}
+.content-container {
+  width: 100%;
+  max-width: var(--container-width);
+  margin-inline: auto;
+  padding-inline: var(--container-padding);
+}
+.grid-background {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(var(--color-grid), var(--color-grid) 35%, transparent);
+}
+.grid-background::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-grid-line);
+  mask-image: linear-gradient(#000, #0000), url("/assets/images/grid.svg");
+  mask-size:
+    100% 100%,
+    32px 32px;
+  mask-repeat: no-repeat, repeat;
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.page-header {
+  padding: 8rem 0 2.5rem;
+  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.page-header h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-heading);
+  overflow-wrap: anywhere;
+}
+.page-header p {
+  margin-top: 1rem;
+  max-width: 700px;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.plugin-content {
+  padding-top: 7rem;
+}
+@media (min-width: 768px) {
+  .page-header {
+    padding-top: 10rem;
+    padding-bottom: 5rem;
+    border: 0;
+    margin-bottom: 0;
+  }
+  .page-header h1 {
+    font-size: 3.75rem;
+    line-height: 1.375;
+  }
+  .page-header p {
+    font-size: 1.5rem;
+    line-height: 1.333333;
+    margin-top: 1.5rem;
+  }
+}
+.page-enter .page-header h1 {
+  animation: heading-in 400ms ease-out;
+}
+.page-enter .page-header p {
+  animation: heading-in 450ms ease-out;
+}
+@keyframes heading-in {
+  from {
+    opacity: 0.65;
+    transform: translateX(-0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:root[data-grid-background="false"] .grid-background::before {
+  display: none;
+}

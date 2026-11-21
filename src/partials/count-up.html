@@ -1,0 +1,183 @@
+<script>
+  // Run while HTML is parsed: a deferred module could reset an already painted count.
+  (() => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (
+      document.readyState !== "loading" ||
+      document.hidden ||
+      reduced.matches ||
+      document.documentElement.dataset.motion === "reduced" ||
+      !window.IntersectionObserver
+    )
+      return;
+
+    // A script inside an async totals group watches just that group until its data arrives.
+    const localGroup = document.currentScript?.closest("[data-count-group]");
+    const groups = new Map();
+    const incomplete = new Set();
+    const seen = new WeakSet();
+    let enabled = false;
+    let stopped = false;
+    let frame = 0;
+
+    function finish(group) {
+      const state = groups.get(group);
+      if (!state) return;
+      for (const count of state.counts) count.node.textContent = count.label;
+      group.dataset.countState = "done";
+      observer.unobserve(group);
+      groups.delete(group);
+    }
+
+    function stop() {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      parser.disconnect();
+      observer.disconnect();
+      for (const group of groups.keys()) finish(group);
+      incomplete.clear();
+      reduced.removeEventListener("change", onReduced);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", stop);
+    }
+    function onReduced() {
+      if (reduced.matches) stop();
+    }
+    function onVisibility() {
+      if (document.hidden) stop();
+    }
+
+    function tick(now) {
+      frame = 0;
+      // The preceding head bootstrap has now decided whether a reload is at the top.
+      if (!enabled) {
+        if (!document.documentElement.classList.contains("page-enter")) return stop();
+        enabled = true;
+        for (const group of incomplete) prepare(group);
+      }
+      for (const group of incomplete) {
+        const rect = group.getBoundingClientRect();
+        if (rect.top < innerHeight && rect.bottom > 0) seen.add(group);
+      }
+      incomplete.clear();
+      let running = false;
+      for (const [group, state] of groups) {
+        if (state.start === null) continue;
+        // An IO callback can start within a frame whose rAF timestamp is earlier.
+        const progress = Math.max(0, Math.min(1, (now - state.start) / 700));
+        if (progress === 1) {
+          finish(group);
+          continue;
+        }
+        for (const count of state.counts) {
+          count.digits.textContent = count.formatter.format(
+            Math.floor(count.target * (1 - (1 - progress) ** 3)),
+          );
+        }
+        running = true;
+      }
+      if (running) schedule();
+    }
+    function schedule() {
+      if (!frame && !stopped) frame = requestAnimationFrame(tick);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const state = groups.get(entry.target);
+        if (!state || !entry.isIntersecting) continue;
+        state.start = performance.now();
+        entry.target.dataset.countState = "running";
+        observer.unobserve(entry.target);
+        schedule();
+      }
+    });
+
+    function prepare(group) {
+      if (stopped || groups.has(group) || seen.has(group)) return;
+      const nodes = [...group.querySelectorAll("[data-count]")];
+      if (
+        !enabled ||
+        nodes.length !== Number(group.dataset.countGroup) ||
+        nodes.some((node) => !node.textContent)
+      ) {
+        incomplete.add(group);
+        schedule();
+        return;
+      }
+      const items = [];
+      for (const node of nodes) {
+        const target = Number(node.dataset.count);
+        const parts = (node.dataset.countFormat ?? "").split("MOCHI_COUNT");
+        if (!Number.isSafeInteger(target) || target < 0 || parts.length !== 2) {
+          seen.add(group);
+          return;
+        }
+        const label = node.textContent;
+        const finalDigits = label.slice(parts[0].length, label.length - parts[1].length);
+        const formatter = new Intl.NumberFormat(document.documentElement.lang || "en", {
+          useGrouping: finalDigits !== String(target),
+        });
+        // A streamed text node may contain only the number or half its unit.
+        // Do not mutate any member until the group's full server labels are present.
+        if (label !== parts[0] + formatter.format(target) + parts[1]) {
+          incomplete.add(group);
+          schedule();
+          return;
+        }
+        items.push({ node, target, parts, label, finalDigits, formatter });
+      }
+      seen.add(group);
+      incomplete.delete(group);
+      if (group === localGroup) parser.disconnect();
+      const counts = [];
+      for (const { node, target, parts, label, finalDigits, formatter } of items) {
+        if (target === 0) continue;
+        const semantic = document.createElement("span");
+        semantic.className = "sr-only";
+        semantic.textContent = label;
+        const visual = document.createElement("span");
+        visual.setAttribute("aria-hidden", "true");
+        const number = document.createElement("span");
+        number.className = "count-up-number";
+        const reserve = document.createElement("span");
+        reserve.className = "count-up-reserve";
+        reserve.textContent = finalDigits;
+        const digits = document.createElement("span");
+        digits.className = "count-up-digits";
+        digits.textContent = "0";
+        number.append(reserve, digits);
+        visual.append(parts[0], number, parts[1]);
+        node.replaceChildren(semantic, visual);
+        counts.push({ node, label, digits, target, formatter });
+      }
+      if (!counts.length) return;
+      groups.set(group, { counts, start: null });
+      group.dataset.countState = "pending";
+      observer.observe(group);
+    }
+
+    const parser = new MutationObserver((records) => {
+      const candidates = new Set();
+      for (const record of records) {
+        if (record.target instanceof Element) {
+          const group = record.target.closest("[data-count-group]");
+          if (group) candidates.add(group);
+        }
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          if (node.matches("[data-count-group]")) candidates.add(node);
+          node.querySelectorAll("[data-count-group]").forEach((group) => candidates.add(group));
+        }
+      }
+      candidates.forEach(prepare);
+    });
+    parser.observe(localGroup ?? document.documentElement, { childList: true, subtree: true });
+    if (!localGroup)
+      document.addEventListener("DOMContentLoaded", () => parser.disconnect(), { once: true });
+    reduced.addEventListener("change", onReduced);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", stop);
+    schedule();
+  })();
+</script>

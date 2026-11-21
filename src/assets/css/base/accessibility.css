@@ -1,0 +1,55 @@
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent-focus);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+/* Modal entry and anchor navigation focus containers before their controls. */
+:is(
+  #main-content,
+  #reading-dialog,
+  #article-share,
+  #link-application-dialog,
+  .login-dialog,
+  #comments,
+  #message-comments
+):focus {
+  outline: none;
+}
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+:is(h1, h2, h3, h4, h5, h6, #comments, #main-content) {
+  scroll-margin-top: 6rem;
+}
+:root:not(.js) .enhanced-only {
+  display: none;
+}
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 1rem;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  color: var(--color-on-accent);
+  background: var(--color-accent-solid);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

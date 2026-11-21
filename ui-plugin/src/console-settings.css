@@ -1,0 +1,118 @@
+/* Loaded by Halo's UI provider. Keep these scoped defaults aligned
+   with src/assets/css/base/tokens.css; never restyle Halo's global controls. */
+form:has(> .mochi-settings-section) {
+  --color-accent: #2563eb;
+  --color-heading: #334155;
+  --color-muted: #475569;
+  --color-faint: #64748b;
+  --color-border: #e2e8f080;
+  --radius-button: 0.375rem;
+  --radius-panel: 0.75rem;
+  --motion-fast: 150ms;
+}
+
+.mochi-settings-section,
+.mochi-settings-field {
+  /* Composite over the host surface: automatic dark-mode engines may transform
+     text and variables without transforming literal colors inside color-mix(). */
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  --settings-border: color-mix(in srgb, var(--color-accent) 12%, currentColor 18%);
+  min-width: 0;
+}
+
+.mochi-settings-section {
+  margin: 24px 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--settings-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-accent-soft);
+  color: var(--color-heading);
+}
+
+.mochi-settings-section-first {
+  margin-top: 0;
+}
+
+.mochi-settings-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mochi-settings-marker {
+  flex: none;
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  color: var(--color-accent);
+  background: currentColor;
+}
+
+.mochi-settings-description {
+  margin: 4px 0 0 12px;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.mochi-settings-field .formkit-label,
+.mochi-settings-field .formkit-legend {
+  color: var(--color-heading);
+}
+
+.mochi-settings-field .formkit-help {
+  color: var(--color-muted);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.mochi-settings-field .formkit-wrapper:has(> .formkit-label) {
+  gap: 10px;
+}
+
+.mochi-settings-field .formkit-inner:has(> input:not([type="radio"], [type="checkbox"])),
+.mochi-settings-field .formkit-inner:has(> textarea),
+.mochi-settings-field[data-type="select"] .formkit-inner,
+.mochi-settings-field .formkit-fieldset {
+  border-color: var(--settings-border);
+  border-radius: var(--radius-button);
+  transition: border-color var(--motion-fast);
+}
+
+.mochi-settings-field .formkit-inner:focus-within,
+.mochi-settings-field .formkit-fieldset:focus-within {
+  border-color: var(--color-accent);
+}
+
+.mochi-settings-field input:is([type="radio"], [type="checkbox"]) {
+  accent-color: var(--color-accent);
+}
+
+.mochi-settings-field input:is([type="radio"], [type="checkbox"]):checked {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+}
+
+.mochi-settings-field .switch-inner[aria-checked="true"] {
+  background-color: var(--color-accent) !important;
+}
+
+/* Validation and keyboard focus must remain distinct from decoration. */
+.mochi-settings-field[data-invalid] .formkit-label,
+.mochi-settings-field[data-invalid] .formkit-legend {
+  color: #b91c1c;
+}
+
+.mochi-settings-field[data-invalid] .formkit-inner:has(input, textarea) {
+  border-color: #b91c1c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mochi-settings-field {
+    --motion-fast: 0ms;
+  }
+}

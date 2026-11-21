@@ -1,0 +1,27 @@
+<!doctype html>
+<html
+  xmlns:th="https://www.thymeleaf.org"
+  th:lang="${#locale.toLanguageTag}"
+  th:fragment="html (head, content)"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <include src="head.html" />
+    <title th:if="${head == null}" th:text="${site.title}">Site Title</title>
+    <th:block th:if="${head != null}">
+      <th:block th:replace="${head}" />
+    </th:block>
+    <script type="module" src="/assets/js/main.ts"></script>
+    <script type="module" src="/assets/js/control-center/index.js"></script>
+  </head>
+  <body>
+    <th:block th:replace="~{modules/shell :: header}" />
+    <main id="main-content" class="plugin-content content-container" tabindex="-1">
+      <th:block th:replace="${content}" />
+    </main>
+    <th:block th:replace="~{modules/shell :: footer}" />
+    <th:block th:replace="~{modules/shell :: floating}" />
+    <halo:footer />
+  </body>
+</html>

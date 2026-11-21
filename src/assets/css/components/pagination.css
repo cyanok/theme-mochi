@@ -1,0 +1,230 @@
+.pagination {
+  --page-control-size: 2.75rem;
+  container: pagination / inline-size;
+  padding-top: 2rem;
+}
+.pagination-bar,
+.pagination-pages,
+.page-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+.pagination-bar {
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+.pagination-pages {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.page-window-5 {
+  display: none;
+}
+.page-number,
+.page-arrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--page-control-size);
+  height: var(--page-control-size);
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-heading);
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+.page-arrow {
+  width: var(--page-control-size);
+  padding: 0;
+}
+.pagination :is(a, button):is(:hover, :focus-visible) {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.pagination .is-current {
+  color: var(--color-on-accent);
+  background: var(--color-accent-solid);
+}
+.page-arrow.is-disabled {
+  opacity: 0.4;
+  background: transparent;
+  cursor: not-allowed;
+}
+.page-skip {
+  color: var(--color-muted);
+}
+.page-skip svg {
+  transition: transform var(--motion-menu);
+}
+a.page-skip:is(:hover, :focus-visible) svg {
+  transform: translateX(0.125rem);
+}
+a.page-skip-back:is(:hover, :focus-visible) svg {
+  transform: translateX(-0.125rem);
+}
+/* A fixed shell swaps the label for an input without moving page links. */
+.page-jump-slot {
+  position: relative;
+  width: 6.5rem;
+  flex-shrink: 0;
+}
+.page-jump {
+  position: relative;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--color-soft);
+  transition: background var(--motion-fast);
+}
+.page-jump:is(:hover, :focus-within) {
+  background: var(--color-accent-soft);
+}
+.page-jump :focus-visible {
+  outline: none;
+}
+.page-jump-field {
+  position: absolute;
+  inset: 0 2.75rem 0 0;
+  opacity: 0;
+  transform: translateX(0.375rem);
+  transition:
+    opacity var(--motion-menu),
+    transform 220ms ease-out;
+}
+.page-jump.is-open .page-jump-field {
+  opacity: 1;
+  transform: none;
+}
+.page-jump input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  caret-color: var(--color-accent);
+}
+.page-jump input::placeholder {
+  color: var(--color-faint);
+  font-size: 0.875rem;
+}
+.page-jump:has(input[aria-invalid="true"]) {
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-soft));
+}
+.page-jump button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-heading);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pagination .page-jump button:is(:hover, :focus-visible) {
+  background: transparent;
+}
+.page-jump-label {
+  position: absolute;
+  inset: 0 2.75rem 0 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--color-heading);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    opacity var(--motion-fast),
+    transform 220ms ease-out,
+    visibility 220ms;
+}
+.page-jump.is-open button {
+  width: 2.75rem;
+}
+.page-jump.is-open .page-jump-label {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-0.375rem);
+}
+.page-jump button svg {
+  position: absolute;
+  top: 50%;
+  right: 0.875rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+}
+@container pagination (width < 480px) {
+  .pagination-bar {
+    flex-direction: column;
+  }
+  .pagination-pages,
+  .page-window {
+    gap: 0.25rem;
+  }
+  .page-number,
+  .page-arrow {
+    padding-inline: 0.25rem;
+  }
+}
+@container pagination (width < 360px) {
+  .pagination-bar {
+    --page-control-size: 2.5rem;
+  }
+  .pagination-pages,
+  .page-window {
+    gap: 0.125rem;
+  }
+  .page-number,
+  .page-arrow {
+    padding-inline: 0.125rem;
+    font-size: 0.8125rem;
+  }
+}
+@container pagination (width < 320px) {
+  .pagination-bar {
+    --page-control-size: 2.25rem;
+  }
+  .page-number {
+    padding-inline: 0.0625rem;
+    font-size: 0.75rem;
+  }
+}
+@container pagination (width >= 960px) {
+  .page-window-3 {
+    display: none;
+  }
+  .page-window-5 {
+    display: flex;
+  }
+  .blog-layout .page-window-5 {
+    display: none;
+  }
+  .blog-layout .page-window-3 {
+    display: flex;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagination *,
+  .pagination *::before,
+  .pagination *::after {
+    transition: none;
+  }
+}

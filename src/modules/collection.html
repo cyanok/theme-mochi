@@ -1,0 +1,178 @@
+<th:block th:fragment="posts(result)">
+  <p class="empty-state" th:if="${#lists.isEmpty(result.items)}" th:text="#{collection.empty}"></p>
+  <ol class="compact-posts" th:if="${not #lists.isEmpty(result.items)}" role="list">
+    <li th:each="entry, iter : ${result.items}">
+      <a class="compact-post" th:href="@{${entry.status.permalink}}">
+        <span
+          class="compact-number"
+          aria-hidden="true"
+          th:text="${(result.page - 1) * result.size + iter.count}"
+        ></span>
+        <img
+          th:if="${not #strings.isEmpty(entry.spec.cover)}"
+          th:src="${entry.spec.cover}"
+          alt=""
+          loading="lazy"
+        />
+        <div class="compact-copy">
+          <h2 th:text="${entry.spec.title}"></h2>
+          <p
+            th:text="${#strings.isEmpty(entry.status.excerpt) or #strings.trim(entry.status.excerpt) == '...' or #strings.trim(entry.status.excerpt) == '…'} ? #{blog.noExcerpt} : ${entry.status.excerpt}"
+          ></p>
+        </div>
+        <time
+          th:datetime="${entry.spec.publishTime}"
+          th:text="${#temporals.format(entry.spec.publishTime, 'yyyy年MM月dd日')}"
+        ></time>
+        <svg data-mingcute="right-small-fill"></svg>
+      </a>
+    </li>
+  </ol>
+</th:block>
+
+<!-- Halo 原生路由的 nextUrl 路径以 /page/{number} 结尾；保留集合、年月路径与查询参数。 -->
+<nav
+  th:fragment="pagination(result)"
+  class="pagination"
+  th:if="${result.totalPages > 1}"
+  th:aria-label="#{pagination.label}"
+  th:with="queryIndex=${result.nextUrl.indexOf('?')},
+    nextPath=${queryIndex < 0 ? result.nextUrl : result.nextUrl.substring(0, queryIndex)},
+    pageQuery=${queryIndex < 0 ? '' : result.nextUrl.substring(queryIndex)},
+    pageBase=${nextPath.substring(0, nextPath.lastIndexOf('/page/'))},
+    firstUrl=${(#strings.isEmpty(pageBase) ? '/' : pageBase) + pageQuery}"
+>
+  <div class="pagination-bar">
+    <div class="pagination-pages">
+      <!-- 快翻与单页导航位于连续页码两侧，不占用相邻页的位置；无脚本仍可使用。 -->
+      <div
+        th:each="slots : ${#numbers.sequence(3, 5, 2)}"
+        class="page-window"
+        th:classappend="|page-window-${slots}|"
+        th:with="quick=${result.totalPages > slots + 2},
+          half=${(slots - 1) / 2},
+          centered=${result.page - half},
+          lastStart=${result.totalPages - slots + 1},
+          start=${not quick or centered < 1 ? 1 : (centered > lastStart ? lastStart : centered)},
+          end=${quick ? start + slots - 1 : result.totalPages},
+          backward=${result.page - slots < 1 ? 1 : result.page - slots},
+          forward=${result.page + slots > result.totalPages ? result.totalPages : result.page + slots}"
+      >
+        <th:block th:if="${quick}">
+          <a
+            th:if="${result.hasPrevious}"
+            class="page-arrow page-skip page-skip-back"
+            th:href="@{${backward == 1 ? firstUrl : pageBase + '/page/' + backward + pageQuery}}"
+            th:aria-label="#{pagination.backward(${backward})}"
+            th:title="#{pagination.backward(${backward})}"
+            ><svg data-mingcute="arrows-left-line"></svg
+          ></a>
+          <span
+            th:unless="${result.hasPrevious}"
+            class="page-arrow page-skip is-disabled"
+            aria-disabled="true"
+            th:aria-label="#{pagination.backward(${backward})}"
+            ><svg data-mingcute="arrows-left-line"></svg
+          ></span>
+        </th:block>
+        <a
+          th:if="${result.hasPrevious}"
+          class="page-arrow"
+          th:href="@{${result.prevUrl}}"
+          rel="prev"
+          th:aria-label="#{pagination.previous}"
+          ><svg data-mingcute="left-line"></svg
+        ></a>
+        <span
+          th:unless="${result.hasPrevious}"
+          class="page-arrow is-disabled"
+          aria-disabled="true"
+          th:aria-label="#{pagination.previous}"
+          ><svg data-mingcute="left-line"></svg
+        ></span>
+        <th:block th:each="number : ${#numbers.sequence(start, end)}">
+          <th:block
+            th:replace="~{modules/collection :: pageNumber(${number}, ${result.page}, ${number == 1 ? firstUrl : pageBase + '/page/' + number + pageQuery})}"
+          />
+        </th:block>
+        <a
+          th:if="${result.hasNext}"
+          class="page-arrow"
+          th:href="@{${result.nextUrl}}"
+          rel="next"
+          th:aria-label="#{pagination.next}"
+          ><svg data-mingcute="right-line"></svg
+        ></a>
+        <span
+          th:unless="${result.hasNext}"
+          class="page-arrow is-disabled"
+          aria-disabled="true"
+          th:aria-label="#{pagination.next}"
+          ><svg data-mingcute="right-line"></svg
+        ></span>
+        <th:block th:if="${quick}">
+          <a
+            th:if="${result.hasNext}"
+            class="page-arrow page-skip"
+            th:href="@{${pageBase + '/page/' + forward + pageQuery}}"
+            th:aria-label="#{pagination.forward(${forward})}"
+            th:title="#{pagination.forward(${forward})}"
+            ><svg data-mingcute="arrows-right-line"></svg
+          ></a>
+          <span
+            th:unless="${result.hasNext}"
+            class="page-arrow page-skip is-disabled"
+            aria-disabled="true"
+            th:aria-label="#{pagination.forward(${forward})}"
+            ><svg data-mingcute="arrows-right-line"></svg
+          ></span>
+        </th:block>
+      </div>
+    </div>
+    <div
+      class="page-jump-slot"
+      hidden
+      data-page-jump
+      th:data-page="${result.page}"
+      th:data-total="${result.totalPages}"
+      th:data-first-url="@{${firstUrl}}"
+      th:data-page-url="@{${pageBase + '/page/MOCHI_PAGE' + pageQuery}}"
+      th:data-invalid="#{pagination.invalid(${result.totalPages})}"
+    >
+      <form class="page-jump" novalidate>
+        <div class="page-jump-field" inert>
+          <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
+            th:aria-label="#{pagination.target(${result.totalPages})}"
+            th:placeholder="|1–${result.totalPages}|"
+          />
+        </div>
+        <span class="page-jump-label" aria-hidden="true" th:text="#{pagination.jump}">跳转</span>
+        <button type="submit" aria-expanded="false" th:aria-label="#{pagination.jump}">
+          <svg data-mingcute="arrows-right-line"></svg>
+        </button>
+      </form>
+      <p class="page-jump-error sr-only"></p>
+    </div>
+  </div>
+</nav>
+
+<th:block th:fragment="pageNumber(number, current, url)">
+  <span
+    th:if="${number == current}"
+    class="page-number is-current"
+    aria-current="page"
+    th:aria-label="#{pagination.page(${number})}"
+    th:text="${number}"
+  ></span>
+  <a
+    th:unless="${number == current}"
+    class="page-number"
+    th:href="@{${url}}"
+    th:aria-label="#{pagination.page(${number})}"
+    th:text="${number}"
+  ></a>
+</th:block>

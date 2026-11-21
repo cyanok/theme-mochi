@@ -1,0 +1,32 @@
+apiVersion: theme.halo.run/v1alpha1
+kind: Theme
+metadata:
+  name: theme-mochi
+spec:
+  displayName: Mochi
+  author:
+    name: cyanok
+    website: https://github.com/cyanok
+  description: 为个人写作而做的 Halo 博客主题，提供带目录的阅读页、独立个人主页和可切换的七套配色。
+  logo: /themes/theme-mochi/assets/images/theme-logo.webp
+  homepage: https://cloudlark.cn/home
+  repo: https://github.com/cyanok/theme-mochi
+  issues: https://github.com/cyanok/theme-mochi/issues
+  settingName: theme-mochi-setting
+  configMapName: theme-mochi-configmap
+  version: 1.0.0
+  requires: ">=2.27.2"
+  customTemplates:
+    page:
+      - name: 个人主页
+        description: 展示个人介绍、技术栈、写作统计、近期内容、精选作品与照片；不改变博客根路径。
+        file: page_home.html
+      - name: 关于页
+        description: 使用当前独立页的标题、摘要、正文、目录与允许的评论。
+        file: page_about.html
+      - name: 留言页
+        description: 使用评论组件 Next 展示访客便签、对应讨论与留言编辑器。
+        file: page_message.html
+  license:
+    - name: "GPL-3.0"
+      url: "https://github.com/cyanok/theme-mochi/blob/main/LICENSE"

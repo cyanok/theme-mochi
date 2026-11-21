@@ -1,0 +1,45 @@
+<div
+  xmlns:th="https://www.thymeleaf.org"
+  th:fragment="actions"
+  class="post-actions"
+  data-post-actions
+>
+  <button
+    type="button"
+    class="post-action enhanced-only"
+    disabled
+    data-post-like
+    th:data-name="${post.metadata.name}"
+    th:data-label="#{postAction.like}"
+    th:data-liked="#{postAction.liked}"
+    th:data-error="#{postAction.likeError}"
+    th:data-success="#{postAction.likeSuccess}"
+    th:data-repeated="#{postAction.likeRepeated}"
+    th:aria-label="#{postAction.like}"
+    th:title="#{postAction.like}"
+    aria-pressed="false"
+  >
+    <svg data-mingcute="thumb-up-2-line"></svg
+    ><span
+      th:hidden="${theme.config.post?.meta != null and not #lists.contains(theme.config.post.meta, 'likes')}"
+      data-post-like-count
+      th:text="${post.stats.upvote}"
+    ></span>
+  </button>
+  <noscript
+    th:if="${theme.config.post?.meta == null or #lists.contains(theme.config.post.meta, 'likes')}"
+    ><span class="post-action" th:aria-label="#{postAction.likes(${post.stats.upvote})}"
+      ><svg data-mingcute="thumb-up-2-line"></svg><span th:text="${post.stats.upvote}"></span></span
+  ></noscript>
+  <button
+    type="button"
+    class="post-action enhanced-only"
+    data-open-share
+    aria-haspopup="dialog"
+    aria-controls="article-share"
+    th:aria-label="#{share.title}"
+    th:title="#{share.title}"
+  >
+    <svg data-mingcute="share-2-line"></svg>
+  </button>
+</div>

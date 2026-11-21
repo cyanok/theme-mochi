@@ -1,0 +1,90 @@
+<section
+  th:fragment="card(author)"
+  class="panel profile-card"
+  th:if="${theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'profile') or #lists.contains(theme.config.blog.sidebar_modules, 'stats')}"
+>
+  <div
+    class="profile-heading"
+    th:if="${theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'profile')}"
+  >
+    <span
+      class="avatar profile-avatar"
+      aria-hidden="true"
+      th:with="defaultAvatar=${author != null and #strings.isEmpty(author.avatar)}"
+    >
+      <svg data-mingcute="user-3-line" data-profile-icon></svg>
+      <img
+        th:src="${defaultAvatar ? #theme.assets('/images/default-avatar.webp') : (author != null ? author.avatar : (#strings.isEmpty(site.logo) ? #theme.assets('/images/mochi-mark.webp') : site.logo))}"
+        th:data-default="${defaultAvatar}"
+        data-profile-image
+        hidden
+        alt=""
+        width="64"
+        height="64"
+      />
+    </span>
+    <div>
+      <h2>
+        <a
+          th:if="${author != null}"
+          th:href="@{${author.permalink}}"
+          th:text="${author.displayName}"
+        ></a>
+        <th:block th:unless="${author != null}" th:text="${site.title}" />
+      </h2>
+      <p
+        th:if="${author != null or not #strings.isEmpty(site.subtitle)}"
+        th:text="${author != null ? (#strings.isEmpty(author.bio) ? #messages.msg('profile.noDescription') : author.bio) : site.subtitle}"
+      ></p>
+    </div>
+  </div>
+  <dl
+    th:if="${theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'stats')}"
+    th:with="stats=${siteStatsFinder.getStats()}"
+    class="site-stats"
+    th:aria-label="#{stats.title}"
+    data-count-group="4"
+  >
+    <div>
+      <dt th:text="#{stats.visits}"></dt>
+      <dd
+        data-count-format="MOCHI_COUNT"
+        th:data-count="${stats.visit}"
+        th:text="${stats.visit}"
+      ></dd>
+    </div>
+    <div>
+      <dt th:text="#{stats.posts}"></dt>
+      <dd
+        data-count-format="MOCHI_COUNT"
+        th:data-count="${stats.post}"
+        th:text="${stats.post}"
+      ></dd>
+    </div>
+    <div>
+      <dt th:text="#{stats.comments}"></dt>
+      <dd
+        data-count-format="MOCHI_COUNT"
+        th:data-count="${stats.comment}"
+        th:text="${stats.comment}"
+      ></dd>
+    </div>
+    <div>
+      <dt th:text="#{stats.categories}"></dt>
+      <dd
+        data-count-format="MOCHI_COUNT"
+        th:data-count="${stats.category}"
+        th:text="${stats.category}"
+      ></dd>
+    </div>
+  </dl>
+  <p
+    class="site-uptime"
+    hidden
+    th:if="${(theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'stats')) and not #strings.isEmpty(theme.config.basic?.site_start_date)}"
+    th:data-site-start="${theme.config.basic.site_start_date}"
+  >
+    <svg data-mingcute="leaf-line"></svg><span th:text="#{stats.running}"></span
+    ><strong data-uptime-days></strong><span th:text="#{stats.days}"></span>
+  </p>
+</section>

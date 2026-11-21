@@ -1,0 +1,110 @@
+@import "./plugins.css";
+
+/* Keep row order and column positions before the measured masonry spans arrive. */
+.photos-page .masonry-list:not(.is-masonry) {
+  display: grid;
+  grid-template-columns: repeat(var(--masonry-columns), minmax(0, 1fr));
+  gap: var(--masonry-gap);
+  align-items: start;
+}
+.photos-page .masonry-list > li {
+  margin: 0;
+}
+@media (min-width: 768px) {
+  .photos-page .masonry-list {
+    --masonry-columns: 2;
+  }
+}
+@media (min-width: 1280px) {
+  .photos-page .masonry-list {
+    --masonry-columns: 3;
+  }
+}
+.photos-page .plugin-filters {
+  margin-bottom: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-width: none;
+  padding-block: 0.25rem;
+}
+.photos-page .plugin-filters::-webkit-scrollbar {
+  display: none;
+}
+.photos-page .plugin-filters a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.photo-status {
+  margin: 1rem 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.photo-status:empty {
+  display: none;
+}
+.photo-card[aria-busy="true"] {
+  cursor: progress;
+}
+[data-photo-results] {
+  margin-top: 1.5rem;
+  scroll-margin-top: 6rem;
+}
+.photo-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-soft);
+  color: var(--color-heading);
+  cursor: zoom-in;
+}
+.photo-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 8rem;
+  object-fit: cover;
+}
+.photo-card img[width][height] {
+  min-height: 0;
+}
+.photo-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2.5rem 1.25rem 1rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 65%) 2.5rem);
+  color: #fff;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-menu) ease-out,
+    transform var(--motion-menu) ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .photo-caption {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  .photo-card:is(:hover, :focus-visible) .photo-caption {
+    opacity: 1;
+    transform: none;
+  }
+}
+.photo-image-error {
+  display: block;
+  padding: 2rem 1.25rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+.photo-image-error:not([hidden]) + .photo-caption {
+  position: static;
+  display: block;
+  padding: 0 1.25rem 1rem;
+  background: none;
+  color: var(--color-heading);
+  opacity: 1;
+  transform: none;
+  transition: none;
+}

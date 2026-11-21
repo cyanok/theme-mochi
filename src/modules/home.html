@@ -1,0 +1,30 @@
+<th:block th:fragment="aboutContent"
+  ><svg data-mingcute="document-line"></svg><span th:text="#{home.about}"></span
+></th:block>
+<div th:fragment="toolkit(items, title)" th:if="${not #lists.isEmpty(items)}" class="home-toolkit">
+  <h3 class="sr-only" th:text="${title}"></h3>
+  <ul th:aria-label="${title}">
+    <li th:each="item : ${items}" th:data-tool-color="${item.hover_color}">
+      <a
+        th:if="${not #strings.isEmpty(item.url)}"
+        th:href="@{${item.url}}"
+        th:title="${item.name}"
+        rel="noopener"
+      >
+        <th:block th:replace="~{modules/home :: tool(${item})}" />
+      </a>
+      <span th:unless="${not #strings.isEmpty(item.url)}" th:title="${item.name}"
+        ><th:block th:replace="~{modules/home :: tool(${item})}"
+      /></span>
+    </li>
+  </ul>
+</div>
+<th:block th:fragment="tool(item)">
+  <span
+    class="home-tool-icon"
+    aria-hidden="true"
+    th:if="${not #strings.isEmpty(item.icon?.value)}"
+    th:data-tool-icon="${item.icon.value}"
+  ></span>
+  <span class="home-tool-name" th:text="${item.name}"></span>
+</th:block>

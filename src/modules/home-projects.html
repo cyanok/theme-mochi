@@ -1,0 +1,144 @@
+<section
+  th:fragment="content"
+  class="content-container home-projects"
+  aria-labelledby="home-projects-title"
+  th:if="${theme.config.home?.show_projects != false and not #lists.isEmpty(theme.config.home?.projects)}"
+>
+  <div class="home-projects-inner">
+    <header class="home-projects-heading">
+      <div class="home-section-heading">
+        <p class="home-section-eyebrow" th:text="#{home.projectsEyebrow}"></p>
+        <h2 id="home-projects-title" th:text="#{home.projects}"></h2>
+      </div>
+      <div class="home-project-controls" hidden>
+        <button
+          type="button"
+          data-project-previous
+          aria-controls="home-projects-list"
+          th:aria-label="#{home.projectsPrevious}"
+        >
+          <svg data-mingcute="left-line"></svg>
+        </button>
+        <button
+          type="button"
+          data-project-next
+          aria-controls="home-projects-list"
+          th:aria-label="#{home.projectsNext}"
+        >
+          <svg data-mingcute="right-line"></svg>
+        </button>
+      </div>
+    </header>
+    <div class="home-projects-grid" id="home-projects-list">
+      <th:block th:each="project : ${theme.config.home.projects}">
+        <th:block th:if="${not #strings.isEmpty(#strings.trim(project.name))}">
+          <th:block th:replace="~{modules/home-projects :: resolve(${project}, 1)}" />
+        </th:block>
+      </th:block>
+    </div>
+  </div>
+</section>
+
+<!-- Resolve a selected public page once per card. Deleted/private selections must not
+     break the homepage or expose content, including when the author is signed in. -->
+<th:block th:fragment="resolve(project, number)">
+  <th:block
+    th:if="${project.link_type == 'page' and not #strings.isEmpty(project.page)}"
+    th:with="pages=${singlePageFinder.list(number, 100)}, target=${pages.items.^[metadata.name == #vars.project.page and spec.visible.toString() == 'PUBLIC']}"
+  >
+    <th:block th:if="${target != null}">
+      <th:block
+        th:replace="~{modules/home-projects :: card(${project}, ${target.status.permalink})}"
+      />
+    </th:block>
+    <th:block th:if="${target == null and pages.hasNext}">
+      <th:block th:replace="~{modules/home-projects :: resolve(${project}, ${number + 1})}" />
+    </th:block>
+  </th:block>
+  <th:block
+    th:if="${project.link_type != 'page' and not #strings.isEmpty(project.url) and project.url.matches('(?i)^https?://.+')}"
+  >
+    <th:block th:replace="~{modules/home-projects :: card(${project}, ${project.url})}" />
+  </th:block>
+</th:block>
+
+<article th:fragment="card(project, href)" class="home-project-card">
+  <a class="home-project-preview" th:href="@{${href}}" tabindex="-1" aria-hidden="true">
+    <img
+      th:if="${not #strings.isEmpty(project.cover)}"
+      th:src="@{${project.cover}}"
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
+    <span class="home-project-mark" th:if="${#strings.isEmpty(project.cover)}">
+      <img
+        th:if="${not #strings.isEmpty(project.logo)}"
+        th:src="@{${project.logo}}"
+        alt=""
+        width="72"
+        height="72"
+        loading="lazy"
+      />
+      <svg th:if="${#strings.isEmpty(project.logo)}" data-mingcute="code-line"></svg>
+      <span th:text="${project.name}"></span>
+    </span>
+  </a>
+  <div class="home-project-copy">
+    <div
+      class="home-project-meta"
+      th:if="${not #strings.isEmpty(project.kind) or not #strings.isEmpty(project.status)}"
+    >
+      <span th:if="${not #strings.isEmpty(project.kind)}" th:text="${project.kind}"></span>
+      <span
+        class="home-project-status"
+        th:if="${project.status == 'building' or project.status == 'active' or project.status == 'archived'}"
+        th:attr="data-status=${project.status}"
+        th:text="#{'home.projectStatus.' + ${project.status}}"
+      ></span>
+    </div>
+    <div class="home-project-title">
+      <img
+        th:if="${not #strings.isEmpty(project.logo)}"
+        th:src="@{${project.logo}}"
+        alt=""
+        width="32"
+        height="32"
+        loading="lazy"
+        decoding="async"
+      />
+      <h3><a th:href="@{${href}}" th:text="${project.name}"></a></h3>
+    </div>
+    <p
+      class="home-project-description"
+      th:if="${not #strings.isEmpty(project.description)}"
+      th:text="${project.description}"
+    ></p>
+    <ul
+      class="home-project-tags"
+      th:if="${not #lists.isEmpty(project.tags)}"
+      role="list"
+      th:aria-label="#{home.projectTechnologies}"
+    >
+      <li
+        th:each="tag, iter : ${project.tags}"
+        th:if="${iter.index < 3 and not #strings.isEmpty(#strings.trim(tag))}"
+        th:text="${tag}"
+      ></li>
+    </ul>
+    <div class="home-project-actions">
+      <a class="home-project-open" th:href="@{${href}}">
+        <span
+          th:text="${#strings.isEmpty(project.link_label)} ? #{home.projectOpen} : ${project.link_label}"
+        ></span>
+        <svg data-mingcute="arrow-right-up-line"></svg>
+      </a>
+      <a
+        th:if="${not #strings.isEmpty(project.source_url) and project.source_url != href and project.source_url.matches('(?i)^https?://.+')}"
+        th:href="@{${project.source_url}}"
+      >
+        <svg data-mingcute="code-line"></svg><span th:text="#{home.projectSource}"></span>
+      </a>
+    </div>
+  </div>
+</article>

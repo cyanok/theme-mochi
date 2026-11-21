@@ -1,0 +1,77 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|#{reading.categories} - ${site.title}|"></title>
+  </template>
+  <header class="page-header grid-background">
+    <div class="content-container">
+      <h1 th:text="#{reading.categories}"></h1>
+      <p th:text="#{categories.description}"></p>
+    </div>
+  </header>
+  <div class="content-container">
+    <p class="empty-state" th:if="${#lists.isEmpty(categories)}" th:text="#{categories.empty}"></p>
+    <svg width="0" height="0" aria-hidden="true" focusable="false" class="category-folder-shapes">
+      <defs>
+        <clipPath id="category-back-shape" clipPathUnits="objectBoundingBox">
+          <path
+            d="M0 .11Q0 0 .075 0H.28C.33 0 .33 .075 .39 .075H.935Q1 .075 1 .18V.90Q1 1 .93 1H.07Q0 1 0 .90Z"
+          />
+        </clipPath>
+        <clipPath id="category-front-shape" clipPathUnits="objectBoundingBox">
+          <path
+            id="category-front-contour"
+            vector-effect="non-scaling-stroke"
+            d="M0 .057Q0 0 .028 0H.19C.255 0 .25 .098 .33 .098L.968 .072Q1 .072 1 .13V.875Q1 1 .937 1H.063Q0 1 0 .875Z"
+          />
+        </clipPath>
+        <linearGradient id="category-front-rim" x2="0%" y2="100%">
+          <stop stop-color="white" />
+          <stop offset=".5" stop-color="white" stop-opacity=".34" />
+          <stop offset="1" stop-color="white" stop-opacity=".65" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <ul class="category-cards" role="list">
+      <li
+        th:each="entry : ${categories}"
+        th:with="preview=${postFinder.list({page:1,size:3,categoryName:entry.metadata.name})}"
+      >
+        <a class="category-card" th:href="@{${entry.status.permalink}}">
+          <div
+            class="category-folder"
+            aria-hidden="true"
+            th:data-paper-count="${#lists.size(preview.items)}"
+          >
+            <div class="category-folder-back"></div>
+            <div
+              class="category-paper"
+              th:each="article, iter : ${preview.items}"
+              th:classappend="|category-paper-${iter.index}|"
+            >
+              <span th:text="${article.spec.title}"></span>
+              <div class="category-paper-lines" th:if="${iter.first}"></div>
+            </div>
+            <div class="category-folder-front">
+              <svg viewBox="0 0 1 1" preserveAspectRatio="none" focusable="false">
+                <use href="#category-front-contour" />
+              </svg>
+            </div>
+          </div>
+          <div class="category-card-body">
+            <div class="category-card-title">
+              <h2 th:text="${entry.spec.displayName}"></h2>
+              <span
+                class="category-card-count"
+                th:text="#{collection.count(${preview.total})}"
+              ></span>
+            </div>
+            <p
+              th:text="${#strings.isEmpty(entry.spec.description)} ? #{categories.noDescription} : ${entry.spec.description}"
+            ></p>
+          </div>
+        </a>
+      </li>
+      <template class="category-cards-end"></template>
+    </ul>
+  </div>
+</include>

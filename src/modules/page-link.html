@@ -1,0 +1,21 @@
+<!-- getByName 对删除的资源返回 404；分页查找避免失效设置中断共享布局，不限制页面总量。 -->
+<th:block
+  th:fragment="link(pageName, number, fallback, classes, content)"
+  th:with="pages=${#strings.isEmpty(pageName) ? null : singlePageFinder.list(number, 100)}, target=${pages == null ? null : pages.items.^[metadata.name == #vars.pageName and spec.visible.toString() == 'PUBLIC']}"
+>
+  <a th:if="${target != null}" th:class="${classes}" th:href="@{${target.status.permalink}}"
+    ><th:block th:replace="${content}"
+  /></a>
+  <th:block th:unless="${target != null}">
+    <th:block th:if="${pages != null and pages.hasNext}"
+      ><th:block
+        th:replace="~{modules/page-link :: link(${pageName}, ${number + 1}, ${fallback}, ${classes}, ${content})}"
+    /></th:block>
+    <a
+      th:if="${(pages == null or not pages.hasNext) and fallback != null}"
+      th:class="${classes}"
+      th:href="@{${fallback}}"
+      ><th:block th:replace="${content}"
+    /></a>
+  </th:block>
+</th:block>

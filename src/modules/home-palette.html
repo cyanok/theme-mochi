@@ -1,0 +1,49 @@
+<div th:fragment="picker" class="home-palette enhanced-only" data-accent-picker>
+  <button
+    type="button"
+    class="home-palette-toggle"
+    aria-expanded="false"
+    aria-controls="home-palette-panel"
+  >
+    <svg data-mingcute="palette-line"></svg>
+    <span th:text="#{palette.toggle}"></span>
+  </button>
+  <fieldset id="home-palette-panel" class="home-palette-panel" tabindex="-1" hidden>
+    <legend class="sr-only" th:text="#{palette.title}"></legend>
+    <p class="home-palette-title" aria-hidden="true" th:text="#{palette.title}"></p>
+    <div class="home-palette-options">
+      <label style="--swatch: var(--site-accent-swatch)">
+        <input type="radio" name="home-accent" value="default" />
+        <span th:text="#{center.followSite}"></span>
+      </label>
+      <label style="--swatch: #2563eb">
+        <input type="radio" name="home-accent" value="mochi" />
+        <span th:text="#{palette.mochi}"></span>
+      </label>
+      <label style="--swatch: #7c3aed">
+        <input type="radio" name="home-accent" value="purple" />
+        <span th:text="#{palette.purple}"></span>
+      </label>
+      <label style="--swatch: #16a34a">
+        <input type="radio" name="home-accent" value="forest" />
+        <span th:text="#{palette.forest}"></span>
+      </label>
+      <label style="--swatch: #dc2626">
+        <input type="radio" name="home-accent" value="rose" />
+        <span th:text="#{palette.rose}"></span>
+      </label>
+      <label style="--swatch: #c28303">
+        <input type="radio" name="home-accent" value="wheat" />
+        <span th:text="#{palette.wheat}"></span>
+      </label>
+      <label style="--swatch: #ea580c">
+        <input type="radio" name="home-accent" value="sunset" />
+        <span th:text="#{palette.sunset}"></span>
+      </label>
+      <label style="--swatch: #db2777">
+        <input type="radio" name="home-accent" value="sakura" />
+        <span th:text="#{palette.sakura}"></span>
+      </label>
+    </div>
+  </fieldset>
+</div>

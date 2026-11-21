@@ -1,0 +1,33 @@
+/* 高于插件默认明暗选择器，保持公开变量在插件样式后加载时仍有效。 */
+:root[data-color-scheme] {
+  --halo-cw-primary-1-color: var(--color-accent-solid-white);
+  --halo-cw-primary-2-color: var(--color-accent-soft);
+  --halo-cw-primary-3-color: var(--color-soft);
+  --halo-cw-primary-contrast-color: #fff;
+  --halo-cw-text-1-color: var(--color-heading);
+  --halo-cw-text-2-color: var(--color-muted);
+  --halo-cw-text-3-color: var(--color-faint);
+  --halo-cw-muted-1-color: var(--color-border);
+  --halo-cw-muted-2-color: var(--color-soft);
+  --halo-cw-muted-3-color: var(--color-panel);
+  --halo-cw-base-rounded: 0.75rem;
+  --halo-cw-base-font-family: var(--font-sans);
+  --halo-cw-base-font-size: 1rem;
+  --halo-cw-avatar-rounded: 50%;
+  --halo-search-widget-base-font-family: var(--font-sans);
+  --halo-search-widget-base-rounded: 0.75rem;
+  --halo-search-widget-base-bg-color: var(--color-bg);
+  --halo-search-widget-primary-color: var(--color-accent);
+  --halo-search-widget-muted-color: var(--color-faint);
+  --halo-search-widget-content-color: var(--color-heading);
+  --halo-search-widget-modal-bg-color: var(--color-panel);
+  --halo-search-widget-modal-layer-color: #0f172ab3;
+  --halo-search-widget-hit-bg-color: var(--color-soft);
+  --halo-search-widget-divider-color: var(--color-border);
+  --halo-search-widget-kbd-border-color: var(--color-border);
+}
+.prose :is(shiki-code, .katex-display, .mermaid) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}

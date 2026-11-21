@@ -1,0 +1,15 @@
+[data-count] {
+  font-variant-numeric: tabular-nums;
+}
+.count-up-number {
+  display: inline-block;
+  position: relative;
+}
+.count-up-reserve {
+  visibility: hidden;
+}
+.count-up-digits {
+  position: absolute;
+  inset: 0;
+  text-align: end;
+}

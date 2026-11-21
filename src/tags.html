@@ -1,0 +1,25 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|#{reading.tags} - ${site.title}|"></title>
+  </template>
+  <header class="page-header grid-background">
+    <div class="content-container">
+      <h1 th:text="#{reading.tags}"></h1>
+      <p th:text="#{tags.description}"></p>
+    </div>
+  </header>
+  <div class="content-container">
+    <p class="empty-state" th:if="${#lists.isEmpty(tags)}" th:text="#{tags.empty}"></p>
+    <ul class="all-tags" role="list">
+      <li th:each="entry : ${tags}">
+        <a
+          th:href="@{${entry.status.permalink}}"
+          th:aria-label="#{tags.label(${entry.spec.displayName},${entry.postCount})}"
+        >
+          <span th:text="${entry.spec.displayName}"></span
+          ><span class="tag-count" th:text="${entry.postCount}"></span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</include>

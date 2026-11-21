@@ -1,0 +1,28 @@
+.error-page {
+  min-height: 100dvh;
+}
+.error-page #main-content {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding-block: 3rem;
+  text-align: center;
+}
+.error-code {
+  font-size: clamp(5rem, 20vw, 8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-heading);
+}
+.error-page h1 {
+  margin-block: 1.5rem 1rem;
+  font-size: 1.5rem;
+}
+.error-page h1 + p {
+  color: var(--color-muted);
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.error-page .button {
+  margin-top: 2rem;
+}

@@ -1,0 +1,70 @@
+<aside
+  th:fragment="tools"
+  id="reading-tools"
+  class="reading-tools"
+  th:aria-label="#{reading.tools}"
+>
+  <div class="reading-panels">
+    <section id="toc-panel">
+      <nav th:fragment="toc" class="panel toc-panel" th:aria-label="#{reading.toc}">
+        <h2 class="panel-title" th:text="#{reading.toc}"></h2>
+        <ol data-toc-list class="toc-list"></ol>
+        <template
+          data-toc-toggle
+          th:data-expand-label="#{reading.expandChildren}"
+          th:data-collapse-label="#{reading.collapseChildren}"
+        >
+          <button type="button" class="toc-toggle" aria-expanded="false">
+            <svg data-mingcute="down-line"></svg>
+          </button>
+        </template>
+        <p
+          class="empty-state"
+          data-toc-empty
+          hidden
+          th:text="#{reading.noHeadings}"
+          th:data-empty-text="#{reading.noHeadings}"
+        ></p>
+        <noscript><p class="empty-state" th:text="#{reading.tocRequiresJs}"></p></noscript>
+      </nav>
+    </section>
+  </div>
+</aside>
+
+<th:block th:fragment="mobile">
+  <button
+    class="reading-toolbar floating-button icon-button enhanced-only"
+    type="button"
+    data-open-reading
+    aria-haspopup="dialog"
+    aria-controls="reading-dialog"
+    th:aria-label="#{reading.tools}"
+    th:title="#{reading.tools}"
+  >
+    <svg data-mingcute="scrollable-list-line"></svg>
+  </button>
+  <dialog
+    id="reading-dialog"
+    class="drawer reading-drawer"
+    aria-labelledby="reading-dialog-title"
+    autofocus
+  >
+    <div class="drawer-heading" data-reading-drag>
+      <button
+        type="button"
+        class="reading-handle"
+        data-reading-expand
+        th:data-expand-label="#{reading.expand}"
+        th:data-collapse-label="#{reading.collapse}"
+        aria-expanded="false"
+        aria-controls="reading-tools"
+        hidden
+      ></button>
+      <h2 id="reading-dialog-title" th:text="#{reading.toc}"></h2>
+      <button type="button" class="icon-button" data-close-dialog th:aria-label="#{action.close}">
+        <svg data-mingcute="close-line"></svg>
+      </button>
+    </div>
+    <div data-reading-slot></div>
+  </dialog>
+</th:block>

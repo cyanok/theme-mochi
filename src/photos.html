@@ -1,0 +1,89 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|"></title>
+    <script type="module" src="/assets/js/photos.ts"></script>
+  </template>
+  <section class="photos-page">
+    <header class="page-header grid-background">
+      <div class="content-container">
+        <h1 th:text="${title}"></h1>
+        <p th:text="#{photos.intro}"></p>
+      </div>
+    </header>
+    <div
+      class="content-container plugin-page-body"
+      data-photo-gallery
+      th:data-photo-api="@{/apis/api.photo.halo.run/v1alpha1/photos}"
+      th:data-close="#{photos.close}"
+      th:data-previous="#{photos.previous}"
+      th:data-next="#{photos.next}"
+      th:data-zoom="#{photos.zoom}"
+      th:data-thumbnails="#{photos.thumbnails}"
+      th:data-scroll-previous="#{photos.scrollPrevious}"
+      th:data-scroll-next="#{photos.scrollNext}"
+      th:data-album-loading="#{photos.albumLoading}"
+      th:data-album-error="#{photos.albumError}"
+      th:data-retry="#{plugins.retry}"
+      th:data-image-error="#{photos.originalError}"
+    >
+      <nav class="plugin-filters" th:aria-label="#{photos.groups}">
+        <a th:href="@{${photoUrl.list()}}" th:text="#{plugins.all}"></a>
+        <a
+          th:each="photoGroup : ${groups}"
+          th:href="@{${photoUrl.list(photoGroup.metadata.name)}}"
+          th:text="${photoGroup.spec.displayName}"
+        ></a>
+      </nav>
+      <p
+        class="photo-status"
+        data-photo-status
+        role="status"
+        th:data-error="#{photos.switchError}"
+      ></p>
+      <div data-photo-results data-paged-list="photos" tabindex="-1">
+        <p
+          class="empty-state"
+          th:if="${#lists.isEmpty(photos.items)}"
+          th:text="#{photos.empty}"
+        ></p>
+        <ol class="masonry-list" data-page-items role="list">
+          <li th:each="photo, iter : ${photos.items}" th:data-entry="${photo.metadata.name}">
+            <a
+              class="photo-card"
+              th:href="${photo.spec.url}"
+              th:data-photo-id="${photo.metadata.name}"
+              th:data-photo-src="${photo.spec.url}"
+              th:data-photo-title="${photo.spec.displayName}"
+            >
+              <img
+                th:src="${#strings.isEmpty(photo.spec.cover) ? photo.spec.url : photo.spec.cover}"
+                alt=""
+                th:loading="${iter.index < 3 ? 'eager' : 'lazy'}"
+                data-photo-image
+              />
+              <span class="photo-image-error" hidden th:text="#{photos.imageError}"></span>
+              <span class="photo-caption" th:text="${photo.spec.displayName}"></span>
+            </a>
+          </li>
+        </ol>
+        <script>
+          // Reload/back navigation can reserve measured display sizes before deferred modules.
+          // Never infer a cover's ratio from its original image or URL.
+          (() => {
+            try {
+              const sizes = new Map(history.state?.mochiPhotoSizes ?? []);
+              document.querySelectorAll("[data-photo-image]").forEach((image) => {
+                const size = sizes.get(image.src);
+                if (size?.width > 0 && size?.height > 0) {
+                  image.width = size.width;
+                  image.height = size.height;
+                }
+              });
+            } catch {}
+          })();
+        </script>
+        <th:block th:replace="~{modules/plugin-list :: pagination(${photos})}" />
+      </div>
+    </div>
+  </section>
+</include>

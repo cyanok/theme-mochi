@@ -1,0 +1,45 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|#{archives.title} - ${site.title}|"></title>
+  </template>
+  <header class="page-header grid-background">
+    <div class="content-container">
+      <h1 th:text="#{archives.title}"></h1>
+      <p th:text="#{collection.count(${archives.total})}"></p>
+    </div>
+  </header>
+  <div class="content-container">
+    <p
+      class="empty-state"
+      th:if="${#lists.isEmpty(archives.items)}"
+      th:text="#{collection.empty}"
+    ></p>
+    <section class="archive-year" th:each="archive : ${archives.items}">
+      <h2><a th:href="@{/archives/{year}(year=${archive.year})}" th:text="${archive.year}"></a></h2>
+      <div class="archive-months">
+        <section
+          class="archive-month"
+          th:each="month : ${archive.months}"
+          th:with="monthNumber=${#strings.length(month.month) == 1 ? '0' + month.month : month.month}"
+        >
+          <h3>
+            <a
+              th:href="@{/archives/{year}/{month}(year=${archive.year},month=${monthNumber})}"
+              th:text="#{archives.month(${monthNumber})}"
+            ></a>
+          </h3>
+          <ul>
+            <li th:each="entry : ${month.posts}">
+              <time
+                th:datetime="${entry.spec.publishTime}"
+                th:text="${#temporals.format(entry.spec.publishTime, 'MM-dd')}"
+              ></time>
+              <a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </section>
+    <th:block th:replace="~{modules/collection :: pagination(${archives})}" />
+  </div>
+</include>

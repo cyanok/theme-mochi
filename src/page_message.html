@@ -1,0 +1,165 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
+    <script type="module" src="/assets/js/message.ts"></script>
+  </template>
+  <article
+    class="message-page"
+    data-message-page
+    th:with="commentNextAvailable=${pluginFinder.available('PluginCommentNext', '>=1.1.1')}"
+    th:attr="data-subject-name=${singlePage.metadata.name},
+      data-plugin-available=${commentNextAvailable},
+      data-comment-enabled=${haloCommentEnabled},
+      data-empty=#{message.empty},
+      data-loading=#{plugins.loading},
+      data-restoring=#{plugins.restoring},
+      data-error=#{message.error},
+      data-reply-error=#{message.replyError},
+      data-component-error=#{message.componentError},
+      data-anonymous=#{message.anonymous},
+      data-pinned=#{message.pinned},
+      data-closed=#{message.closed},
+      data-reply-count=#{message.replyCount},
+      data-image-preview-label=#{message.imagePreview}"
+  >
+    <header class="page-header grid-background">
+      <div class="content-container">
+        <h1 th:text="${singlePage.spec.title}"></h1>
+        <p
+          th:if="${not #strings.isEmpty(singlePage.status.excerpt)}"
+          th:text="${singlePage.status.excerpt}"
+        ></p>
+      </div>
+    </header>
+    <div class="content-container message-page-body">
+      <div class="message-main">
+        <section class="message-wall-section" aria-labelledby="message-wall-title">
+          <h2 id="message-wall-title" class="sr-only" th:text="#{message.wall}"></h2>
+          <div class="message-wall masonry-list" role="list" data-message-wall></div>
+          <div class="message-list-feedback">
+            <p
+              class="message-status"
+              data-message-status
+              role="status"
+              th:text="${commentNextAvailable ? '' : #messages.msg('message.unavailable')}"
+            ></p>
+            <button
+              class="button"
+              type="button"
+              data-message-retry
+              hidden
+              th:text="#{message.retry}"
+            ></button>
+            <button
+              class="button"
+              type="button"
+              data-message-cancel-restore
+              hidden
+              th:text="#{plugins.cancelRestore}"
+            ></button>
+            <button
+              class="button"
+              type="button"
+              data-message-more
+              hidden
+              th:text="#{message.more}"
+            ></button>
+          </div>
+        </section>
+
+        <section
+          id="message-comments"
+          class="comments message-comments"
+          data-message-comments
+          aria-labelledby="message-comments-title"
+          tabindex="-1"
+        >
+          <h2 id="message-comments-title" th:text="#{reading.comments}"></h2>
+          <div class="comment-body" th:if="${commentNextAvailable and haloCommentEnabled}">
+            <halo:comment
+              group="content.halo.run"
+              kind="SinglePage"
+              th:attr="name=${singlePage.metadata.name}"
+            />
+          </div>
+          <div class="message-list-feedback" th:if="${commentNextAvailable and haloCommentEnabled}">
+            <p class="message-status" data-message-component-status role="status"></p>
+            <button
+              class="button"
+              type="button"
+              data-message-component-reload
+              hidden
+              th:text="#{message.reloadPage}"
+            ></button>
+          </div>
+          <p
+            class="message-status"
+            th:unless="${commentNextAvailable and haloCommentEnabled}"
+            th:text="${commentNextAvailable ? #messages.msg('message.closed') : #messages.msg('message.unavailable')}"
+          ></p>
+        </section>
+      </div>
+    </div>
+
+    <a
+      class="message-compose-trigger floating-button floating-auxiliary icon-button"
+      href="#message-comments"
+      th:if="${commentNextAvailable and haloCommentEnabled}"
+      th:aria-label="#{message.compose}"
+      th:title="#{message.compose}"
+    >
+      <svg data-mingcute="message-square-plus-line"></svg>
+    </a>
+
+    <template data-message-card-template>
+      <div role="listitem">
+        <article class="message-note">
+          <header class="message-author">
+            <div class="message-avatar">
+              <img data-message-avatar alt="" width="36" height="36" decoding="async" hidden />
+              <span data-message-avatar-fallback aria-hidden="true"></span>
+            </div>
+            <div class="message-author-details">
+              <span class="message-author-name" data-message-author></span>
+            </div>
+            <span
+              class="message-pinned"
+              data-message-pinned
+              hidden
+              th:text="#{message.pinned}"
+            ></span>
+          </header>
+          <div class="message-content halo-richtext" data-message-content></div>
+          <footer class="message-note-footer">
+            <time data-message-date></time>
+            <span class="message-reply-count" data-message-count></span>
+          </footer>
+        </article>
+      </div>
+    </template>
+    <dialog
+      class="message-image-dialog"
+      data-message-image-dialog
+      data-comment-next-snippet-ignore
+      th:aria-label="#{message.imagePreview}"
+    >
+      <button
+        class="icon-button message-image-close"
+        type="button"
+        data-message-image-close
+        th:aria-label="#{action.close}"
+        autofocus
+      >
+        <svg data-mingcute="close-line"></svg>
+      </button>
+      <img data-message-image-preview alt="" />
+      <p data-message-image-error role="status" hidden th:text="#{photos.originalError}"></p>
+      <a
+        data-message-image-original
+        target="_blank"
+        rel="noopener noreferrer"
+        th:text="#{photos.openOriginal}"
+      ></a>
+    </dialog>
+  </article>
+</include>

@@ -1,0 +1,21 @@
+<ul th:fragment="tree(items)" class="menu-tree">
+  <li th:each="item : ${items}">
+    <details th:if="${not #lists.isEmpty(item.children)}" class="menu-disclosure" data-menu>
+      <summary>
+        <span th:text="${item.status.displayName}"></span
+        ><span class="chevron chevron-closed"><svg data-mingcute="right-small-fill"></svg></span
+        ><span class="chevron chevron-open"><svg data-mingcute="down-small-fill"></svg></span>
+      </summary>
+      <div class="menu-popover">
+        <th:block th:replace="~{modules/menu :: tree(${item.children})}" />
+      </div>
+    </details>
+    <a
+      th:unless="${not #lists.isEmpty(item.children)}"
+      th:href="@{${item.status.href}}"
+      th:target="${item.spec.target?.value}"
+      rel="noopener"
+      th:text="${item.status.displayName}"
+    ></a>
+  </li>
+</ul>

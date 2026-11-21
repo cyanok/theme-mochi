@@ -1,0 +1,113 @@
+<div th:fragment="content" class="content-container home-recent">
+  <div class="home-recent-grid">
+    <section
+      class="home-recent-section home-recent-writing"
+      aria-labelledby="home-recent-writing-title"
+      th:if="${theme.config.home?.show_recent_writing != false}"
+    >
+      <header class="home-section-heading">
+        <p class="home-section-eyebrow" th:text="#{home.recentWritingEyebrow}"></p>
+        <h2 id="home-recent-writing-title" th:text="#{home.recentWriting}"></h2>
+      </header>
+      <ol class="home-writing-list" role="list">
+        <th:block th:replace="~{modules/home-recent :: posts(1, 4, 0)}" />
+      </ol>
+      <a class="home-section-more" th:href="@{/archives}"
+        ><span th:text="#{home.allWriting}"></span><svg data-mingcute="arrow-right-line"></svg
+      ></a>
+    </section>
+    <section
+      class="home-recent-section home-recent-moments"
+      aria-labelledby="home-recent-moments-title"
+      th:if="${theme.config.home?.show_recent_moments != false and pluginFinder.available('PluginMoments', '>=1.19.0')}"
+    >
+      <header class="home-section-heading">
+        <p class="home-section-eyebrow" th:text="#{home.recentMomentsEyebrow}"></p>
+        <h2 id="home-recent-moments-title" th:text="#{home.recentMoments}"></h2>
+      </header>
+      <ol class="home-moment-list" role="list">
+        <th:block th:replace="~{modules/home-recent :: moments(1, 4)}" />
+      </ol>
+      <a class="home-section-more" th:href="@{/moments}"
+        ><span th:text="#{home.allMoments}"></span><svg data-mingcute="arrow-right-line"></svg
+      ></a>
+    </section>
+  </div>
+</div>
+
+<!-- Finder follows the viewer's visibility. Skip private entries even for their owner,
+     then continue only as needed to fill the public preview. Keep page size fixed. -->
+<th:block
+  th:fragment="posts(page, remaining, offset)"
+  th:with="result=${postFinder.list({page:page,size:4,sort:{'spec.publishTime,desc','metadata.name,desc'}})}, publicPosts=${result.items.?[spec.visible.toString() == 'PUBLIC' and status.hideFromList != true]}"
+>
+  <li th:each="entry, iter : ${publicPosts}" th:if="${iter.index < remaining}">
+    <a class="home-writing-entry" th:href="@{${entry.status.permalink}}">
+      <span
+        class="home-entry-number"
+        aria-hidden="true"
+        th:text="${#numbers.formatInteger(offset + iter.count, 2)}"
+      ></span>
+      <div class="home-entry-copy">
+        <div class="home-entry-meta">
+          <span
+            th:if="${not #lists.isEmpty(entry.categories)}"
+            th:text="${entry.categories[0].spec.displayName}"
+          ></span>
+          <time
+            th:datetime="${entry.spec.publishTime}"
+            th:text="${#temporals.format(entry.spec.publishTime, 'yyyy-MM-dd')}"
+          ></time>
+        </div>
+        <h3 th:text="${entry.spec.title}"></h3>
+        <p
+          class="home-entry-excerpt"
+          th:if="${offset + iter.index == 0 and not #strings.isEmpty(entry.status.excerpt) and #strings.trim(entry.status.excerpt) != '...' and #strings.trim(entry.status.excerpt) != '…'}"
+          th:text="${entry.status.excerpt}"
+        ></p>
+      </div>
+      <span class="home-entry-arrow"><svg data-mingcute="arrow-right-up-line"></svg></span>
+    </a>
+  </li>
+  <th:block th:if="${result.hasNext and #lists.size(publicPosts) < remaining}">
+    <th:block
+      th:replace="~{modules/home-recent :: posts(${page + 1}, ${remaining - #lists.size(publicPosts)}, ${offset + #lists.size(publicPosts)})}"
+    />
+  </th:block>
+</th:block>
+
+<th:block
+  th:fragment="moments(page, remaining)"
+  th:with="result=${momentFinder.list({page:page,size:4,sort:{'spec.releaseTime,desc','metadata.name,desc'}})}, publicMoments=${result.items.?[spec.visible.toString() == 'PUBLIC']}"
+>
+  <!-- The Moments editor embeds class="tag" links; render spec.tags in metadata instead. -->
+  <li
+    th:each="moment, iter : ${publicMoments}"
+    th:if="${iter.index < remaining}"
+    th:with="html=${moment.spec.content.html ?: ''}, text=${#strings.trim(html.replaceAll('(?is)<(script|style|figure|iframe|video|audio)[^>]*>.*?</\1>', ' ').replaceAll('(?is)<a\b[^>]*\sclass=&quot;tag&quot;[^>]*>.*?</a>', ' ').replaceAll('<[^>]*>', ' ').replace('&nbsp;', ' ').replaceAll('\s+', ' '))}, date=${moment.spec.releaseTime ?: moment.metadata.creationTimestamp}"
+  >
+    <a class="home-moment-entry" th:href="@{/moments} + '#' + ${moment.metadata.name}">
+      <div class="home-entry-meta">
+        <span th:each="tag : ${moment.spec.tags}" th:text="${tag}"></span>
+        <time th:datetime="${date}" th:text="${#temporals.format(date, 'yyyy-MM-dd')}"></time>
+      </div>
+      <!-- Escape literal markup; retain existing character references as text, never HTML tags. -->
+      <p
+        class="home-moment-excerpt"
+        th:if="${not #strings.isEmpty(text)}"
+        th:utext="${#strings.escapeXml(text).replace('&amp;', '&')}"
+      ></p>
+      <p
+        class="home-moment-excerpt"
+        th:if="${#strings.isEmpty(text)}"
+        th:text="#{home.mediaMoment}"
+      ></p>
+      <span class="home-entry-arrow"><svg data-mingcute="arrow-right-up-line"></svg></span>
+    </a>
+  </li>
+  <th:block th:if="${result.hasNext and #lists.size(publicMoments) < remaining}">
+    <th:block
+      th:replace="~{modules/home-recent :: moments(${page + 1}, ${remaining - #lists.size(publicMoments)})}"
+    />
+  </th:block>
+</th:block>

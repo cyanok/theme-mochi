@@ -1,0 +1,41 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${title} - ${site.title}|"></title>
+    <script type="module" src="/assets/js/moments.ts"></script>
+  </template>
+  <section class="moments-page">
+    <header class="page-header grid-background">
+      <div class="content-container">
+        <h1 th:text="${title}"></h1>
+        <p th:text="#{moments.intro}"></p>
+      </div>
+    </header>
+    <div class="content-container">
+      <div class="moments-feed">
+        <p
+          class="empty-state"
+          th:if="${#lists.isEmpty(moments.items)}"
+          th:text="#{moments.empty}"
+        ></p>
+        <ol class="moments-list" role="list">
+          <li
+            th:each="moment : ${moments.items}"
+            th:id="${moment.metadata.name}"
+            th:data-comment-count="${moment.stats.approvedComment}"
+            tabindex="-1"
+          >
+            <time
+              class="moment-timestamp"
+              th:data-just-now="#{moments.justNow}"
+              th:datetime="${moment.spec.releaseTime ?: moment.metadata.creationTimestamp}"
+              th:title="${#temporals.format(moment.spec.releaseTime ?: moment.metadata.creationTimestamp, 'yyyy-MM-dd HH:mm')}"
+              th:text="${#temporals.format(moment.spec.releaseTime ?: moment.metadata.creationTimestamp, 'yyyy-MM-dd HH:mm')}"
+            ></time>
+            <th:block th:replace="~{modules/moment :: card(${moment})}" />
+          </li>
+        </ol>
+        <th:block th:replace="~{modules/collection :: pagination(${moments})}" />
+      </div>
+    </div>
+  </section>
+</include>

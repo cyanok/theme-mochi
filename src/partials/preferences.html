@@ -1,0 +1,228 @@
+<script th:inline="javascript">
+  (() => {
+    const root = document.documentElement;
+    const lightPreset = /*[[${theme.config.basic?.accent_preset ?: 'mochi'}]]*/ "mochi";
+    const darkPreset = /*[[${theme.config.basic?.accent_preset_dark ?: 'inherit'}]]*/ "inherit";
+    root.dataset.gridBackground = /*[[${theme.config.basic?.grid_background != false}]]*/ true;
+    root.dataset.motion = /*[[${theme.config.basic?.motion ?: 'full'}]]*/ "full";
+    root.dataset.readingSize = /*[[${theme.config.post?.body_size ?: 'standard'}]]*/ "standard";
+    // Follow the light scheme unless a separate dark scheme is selected.
+    // Only six-digit opaque custom colors enter the palette calculation.
+    const light = /*[[${theme.config.basic?.accent_light ?: ''}]]*/ "";
+    const dark = /*[[${theme.config.basic?.accent_dark ?: ''}]]*/ "";
+    const rgb = (hex) => [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+    const hex = (channels) =>
+      "#" + channels.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("");
+    const mix = (color, target, weight) =>
+      color.map((channel, index) => channel * (1 - weight) + target[index] * weight);
+    const luminance = (color) =>
+      color.reduce((sum, channel, index) => {
+        const value = channel / 255;
+        return (
+          sum +
+          (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4) *
+            [0.2126, 0.7152, 0.0722][index]
+        );
+      }, 0);
+    const contrast = (a, b) => {
+      const first = luminance(a);
+      const second = luminance(b);
+      return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    };
+    const readable = (color, backgrounds, target, minimum = 5.5) => {
+      for (let step = 0; step <= 100; step++) {
+        const candidate = rgb(hex(mix(color, target, step / 100)));
+        if (backgrounds.every((background) => contrast(candidate, background) >= minimum))
+          return candidate;
+      }
+      return target;
+    };
+    const presets = {
+      mochi: {
+        light: ["#2563eb", "#064ce2", "#2563eb"],
+        dark: ["#60a5fa", "#93c5fd", "#2563eb"],
+      },
+      purple: {
+        light: ["#7c3aed", "#6d28d9", "#7c3aed"],
+        dark: ["#a78bfa", "#c4b5fd", "#7c3aed"],
+      },
+      forest: {
+        light: ["#16a34a", "#116b32", "#16a34a"],
+        dark: ["#4ade80", "#86efac", "#16a34a"],
+      },
+      rose: {
+        light: ["#dc2626", "#a61d1d", "#dc2626"],
+        dark: ["#f87171", "#fca5a5", "#dc2626"],
+      },
+      wheat: {
+        light: ["#c28303", "#b27703", "#c28303"],
+        dark: ["#f3c84c", "#f9dc8a", "#c28303"],
+      },
+      sunset: {
+        light: ["#ea580c", "#9c3b08", "#ea580c"],
+        dark: ["#fb923c", "#fdba74", "#ea580c"],
+      },
+      sakura: {
+        light: ["#db2777", "#a31d59", "#db2777"],
+        dark: ["#f472b6", "#f9a8d4", "#db2777"],
+      },
+    };
+    for (const [mode, preset, value] of [
+      ["light", lightPreset, light],
+      ["dark", darkPreset === "inherit" ? lightPreset : darkPreset, dark],
+    ]) {
+      const color =
+        preset === "custom" && /^#[0-9a-f]{6}$/i.test(value)
+          ? value
+          : (Object.hasOwn(presets, preset) ? presets[preset] : presets.mochi)[mode][0];
+      root.style.setProperty(`--site-${mode}-swatch`, color);
+    }
+    const lightTints = {
+      forest: ["#f3fbf5", "#f8fdf9", "#eefaef"],
+      rose: ["#fff6f6", "#fffafa", "#fff0f0"],
+      wheat: ["#fffdf3", "#fffef9", "#fff9e3"],
+      sunset: ["#fff8f3", "#fffbf8", "#fff0e5"],
+      sakura: ["#fff6fa", "#fffbfd", "#fff0f7"],
+    };
+    function applyAccent(choice) {
+      const selected = typeof choice === "string" && Object.hasOwn(presets, choice) ? choice : null;
+      root.dataset.accentChoice = selected ?? "default";
+      root.dataset.accentPreset = selected ?? lightPreset;
+      root.dataset.accentPresetDark =
+        selected ?? (darkPreset === "inherit" ? lightPreset : darkPreset);
+      for (const [mode, selection, value] of [
+        ["light", root.dataset.accentPreset, light],
+        ["dark", root.dataset.accentPresetDark, dark],
+      ]) {
+        const custom = selection === "custom" && /^#[0-9a-f]{6}$/i.test(value);
+        const preset = Object.hasOwn(presets, selection) ? selection : "mochi";
+        root.dataset[mode === "dark" ? "accentPresetDark" : "accentPreset"] = custom
+          ? "custom"
+          : preset;
+        const [baseAccent, baseHover, baseSolid] = presets[preset][mode];
+        const color = rgb(custom ? value : baseAccent);
+        const isDark = mode === "dark";
+        const adapted = !custom && Object.hasOwn(lightTints, preset);
+        const literalLight = adapted && !isDark;
+        // Surfaces keep the selected hue before link contrast correction.
+        const tint = (base, amount) => hex(mix(rgb(base), color, amount));
+        // White reading surfaces in light mode; lifted, softly tinted slate in
+        // dark mode. Keep distinct surface levels without approaching black.
+        const surfaces = isDark
+          ? {
+              bg: tint("#1b202b", 0.05),
+              panel: tint("#222835", 0.05),
+              soft: tint("#262d39", 0.05),
+              // A lifted tint distinguishes decorative headers from the page.
+              // Bound its brightness so subtitles also work with custom colors.
+              grid: hex(readable(rgb(tint("#222835", 0.09)), [rgb("#94a3b8")], [0, 0, 0], 4.5)),
+            }
+          : {
+              bg: "#ffffff",
+              panel: "#ffffff",
+              soft: literalLight
+                ? lightTints[preset][1]
+                : preset === "mochi" && !custom
+                  ? "#f8fafc"
+                  : tint("#ffffff", 0.025),
+              grid: literalLight
+                ? lightTints[preset][0]
+                : preset === "mochi" && !custom
+                  ? "#f1f5f9"
+                  : tint("#ffffff", 0.07),
+            };
+        const target = isDark ? [255, 255, 255] : [0, 0, 0];
+        const softSeed = rgb(isDark ? baseAccent : baseSolid);
+        const backgrounds = Object.values(surfaces).map(rgb);
+        // Check actual tinted states rather than over-darkening all link colors.
+        const textBackgrounds = adapted
+          ? backgrounds.concat(
+              isDark
+                ? backgrounds.map((background) => mix(background, softSeed, 26 / 255))
+                : [rgb(lightTints[preset][2])],
+            )
+          : backgrounds;
+        // Preserve the selected light preset for visible emphasis, including links.
+        // Focus remains independently contrast-corrected on tinted surfaces.
+        const focus = hex(readable(color, textBackgrounds, target, adapted ? 4.5 : 5.5));
+        const accent = literalLight ? baseAccent : focus;
+        // Theme buttons consistently use white labels and the preset solid color.
+        // Keep light emphasis and its button fill consistent.
+        const solid = custom ? hex(readable(color, [rgb("#ffffff")], [0, 0, 0])) : baseSolid;
+        const onSolid = "#ffffff";
+        const brightenedSolid = rgb(solid).map((channel) => Math.min(255, channel * 1.08));
+        const hoverBrightness = contrast(brightenedSolid, rgb(onSolid)) >= 4.5 ? 1.08 : 0.94;
+        // Native checkmarks and older widgets have fixed white foregrounds.
+        const solidWhite =
+          contrast(brightenedSolid, rgb("#ffffff")) >= 4.5
+            ? solid
+            : hex(readable(rgb(custom ? solid : baseSolid), [rgb("#ffffff")], [0, 0, 0]));
+        const palette = {
+          ...surfaces,
+          faint: hex(
+            readable(
+              rgb(isDark ? "#94a3b8" : "#64748b"),
+              Object.values(surfaces).map(rgb),
+              target,
+              4.5,
+            ),
+          ),
+          accent,
+          focus,
+          hover: custom
+            ? hex(mix(rgb(accent), target, 0.14))
+            : literalLight
+              ? hex(mix(color, target, 0.08))
+              : baseHover,
+          "accent-soft": literalLight
+            ? lightTints[preset][2] + "ff"
+            : adapted
+              ? hex(softSeed) + "1a"
+              : accent + (isDark ? "1a" : "14"),
+          solid,
+          "on-solid": onSolid,
+          "solid-hover-brightness": hoverBrightness,
+          "solid-white": solidWhite,
+          // Structural lines stay neutral; emphasis belongs to links and focus.
+          border: isDark ? tint("#94a3b8", 0.12) + "1f" : "#e2e8f080",
+          "grid-line": isDark
+            ? tint("#94a3b8", 0.12) + "0d"
+            : preset === "mochi" && !custom
+              ? "#cbd5e147"
+              : tint("#94a3b8", 0.2) + "24",
+          header: surfaces.bg + (isDark ? "cc" : "b3"),
+          popover: surfaces.bg + "f2",
+          "popover-blur": surfaces.bg + (isDark ? "e0" : "e6"),
+        };
+        for (const [name, result] of Object.entries(palette))
+          root.style.setProperty(`--palette-${mode}-${name}`, result);
+      }
+      document.dispatchEvent(new Event("mochi:accent-updated"));
+    }
+    function restoreAccent() {
+      try {
+        applyAccent(localStorage.getItem("mochi.accent-preset"));
+      } catch {
+        applyAccent(root.dataset.accentChoice);
+      }
+    }
+    restoreAccent();
+    document.addEventListener("mochi:accent-change", (event) => {
+      const choice = event.detail;
+      if (choice !== "default" && !Object.hasOwn(presets, choice)) return;
+      applyAccent(choice);
+      try {
+        if (choice === "default") localStorage.removeItem("mochi.accent-preset");
+        else localStorage.setItem("mochi.accent-preset", choice);
+      } catch {
+        // The current page can still change when browser storage is unavailable.
+      }
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === "mochi.accent-preset" || event.key === null) restoreAccent();
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) restoreAccent();
+    });
+  })();
+</script>

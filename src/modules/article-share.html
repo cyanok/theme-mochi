@@ -1,0 +1,125 @@
+<dialog
+  xmlns:th="https://www.thymeleaf.org"
+  th:fragment="dialog"
+  id="article-share"
+  class="share-dialog toast-aware-dialog"
+  aria-labelledby="share-title"
+  autofocus
+  th:with="channels=${theme.config.post?.share_channels != null ? theme.config.post.share_channels : #strings.listSplit('wechat,qq,weibo,x,telegram,facebook,poster', ',')}"
+  th:data-url="${post.status.permalink}"
+  th:data-title="${post.spec.title}"
+  th:data-excerpt="${post.status.excerpt}"
+  th:data-site="${site.title}"
+  th:data-author="${post.owner.displayName}"
+  th:data-date="${#temporals.format(post.spec.publishTime, 'yyyy年MM月dd日')}"
+  th:data-copied="#{share.copied}"
+  th:data-media-error="#{share.mediaError}"
+  th:data-scan-label="#{share.scanLabel}"
+  th:data-generating="#{share.generating}"
+  th:data-poster-alt="#{share.posterAlt}"
+>
+  <header class="share-header">
+    <h2 id="share-title" th:text="#{share.title}"></h2>
+    <button type="button" class="icon-button" data-close-share th:aria-label="#{action.close}">
+      <svg data-mingcute="close-line"></svg>
+    </button>
+  </header>
+  <div class="share-body">
+    <div class="share-channels">
+      <button type="button" data-copy-share th:title="#{share.copyLink}">
+        <span class="share-channel-icon"><svg data-mingcute="link-line"></svg></span>
+        <span data-copy-label aria-live="polite" th:text="#{share.copy}"></span>
+      </button>
+      <button
+        th:if="${#lists.contains(channels, 'wechat')}"
+        type="button"
+        data-share-channel="wechat"
+        aria-pressed="false"
+      >
+        <span class="share-channel-icon"><svg data-mingcute="wechat-fill"></svg></span
+        ><span th:text="#{share.wechat}"></span>
+      </button>
+      <button
+        th:if="${#lists.contains(channels, 'qq')}"
+        type="button"
+        data-share-channel="qq"
+        aria-pressed="false"
+      >
+        <span class="share-channel-icon"><svg data-mingcute="qq-fill"></svg></span><span>QQ</span>
+      </button>
+      <a
+        th:if="${#lists.contains(channels, 'weibo')}"
+        data-share-channel="weibo"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><span class="share-channel-icon"><svg data-mingcute="weibo-fill"></svg></span
+        ><span th:text="#{share.weibo}"></span
+      ></a>
+      <a
+        th:if="${#lists.contains(channels, 'x')}"
+        data-share-channel="x"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><span class="share-channel-icon"><svg data-mingcute="social-x-line"></svg></span
+        ><span>X</span></a
+      >
+      <a
+        th:if="${#lists.contains(channels, 'telegram')}"
+        data-share-channel="telegram"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><span class="share-channel-icon"><svg data-mingcute="telegram-fill"></svg></span
+        ><span>Telegram</span></a
+      >
+      <a
+        th:if="${#lists.contains(channels, 'facebook')}"
+        data-share-channel="facebook"
+        target="_blank"
+        rel="noopener noreferrer"
+        ><span class="share-channel-icon"><svg data-mingcute="facebook-fill"></svg></span
+        ><span>Facebook</span></a
+      >
+      <button
+        th:if="${#lists.contains(channels, 'poster')}"
+        type="button"
+        data-share-channel="poster"
+        aria-pressed="false"
+      >
+        <span class="share-channel-icon"><svg data-mingcute="pic-2-line"></svg></span
+        ><span th:text="#{share.poster}"></span>
+      </button>
+    </div>
+    <section class="share-detail" data-share-detail hidden aria-labelledby="share-detail-title">
+      <div class="share-detail-heading">
+        <h3 id="share-detail-title"></h3>
+        <div class="share-detail-actions">
+          <a
+            class="icon-button share-download"
+            data-download-poster
+            hidden
+            th:aria-label="#{share.downloadPoster}"
+            th:title="#{share.downloadPoster}"
+            ><svg data-mingcute="download-line"></svg
+          ></a>
+          <button
+            type="button"
+            class="icon-button"
+            data-close-share-detail
+            th:aria-label="#{share.closePreview}"
+          >
+            <svg data-mingcute="close-line"></svg>
+          </button>
+        </div>
+      </div>
+      <p data-share-instructions="wechat" hidden th:text="#{share.wechatHelp}"></p>
+      <p data-share-instructions="qq" hidden th:text="#{share.qqHelp}"></p>
+      <p data-share-instructions="poster" hidden th:text="#{share.posterHelp}"></p>
+      <img class="share-media" data-share-media hidden alt="" />
+      <p class="share-status" role="status" aria-live="polite" data-share-status></p>
+    </section>
+    <div class="share-copy-fallback" data-copy-fallback hidden>
+      <p th:text="#{share.copyError}"></p>
+      <input type="text" readonly data-share-url th:aria-label="#{share.link}" />
+    </div>
+  </div>
+</dialog>

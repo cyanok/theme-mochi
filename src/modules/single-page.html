@@ -1,0 +1,52 @@
+<article th:fragment="page(about)" class="single-page">
+  <header class="page-header grid-background">
+    <div class="content-container">
+      <h1 th:text="${singlePage.spec.title}"></h1>
+      <p
+        th:if="${about and not #strings.isEmpty(singlePage.status.excerpt)}"
+        th:text="${singlePage.status.excerpt}"
+      ></p>
+    </div>
+  </header>
+  <div class="content-container reading-layout">
+    <div class="reading-main">
+      <div class="reading-line">
+        <div
+          id="article-content"
+          class="prose"
+          th:data-content-preview="${not pluginFinder.available('PluginLightGallery')}"
+          th:utext="${singlePage.content.content}"
+        ></div>
+      </div>
+      <section
+        id="comments"
+        class="comments"
+        tabindex="-1"
+        th:if="${haloCommentEnabled}"
+        aria-labelledby="comments-title"
+      >
+        <h2 id="comments-title" th:text="#{reading.comments}"></h2>
+        <div class="comment-body">
+          <halo:comment
+            group="content.halo.run"
+            kind="SinglePage"
+            th:attr="name=${singlePage.metadata.name}"
+          />
+        </div>
+        <noscript><p th:text="#{reading.commentsRequiresJs}"></p></noscript>
+      </section>
+    </div>
+    <div class="reading-sidebar-mount">
+      <aside
+        id="reading-tools"
+        class="reading-tools single-page-tools"
+        th:aria-label="#{reading.tools}"
+      >
+        <div class="reading-panels">
+          <th:block th:replace="~{modules/reading :: toc}" />
+        </div>
+      </aside>
+    </div>
+  </div>
+  <th:block th:replace="~{modules/reading :: mobile}" />
+</article>

@@ -1,0 +1,86 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
+    <script type="module" src="/assets/js/home.ts"></script>
+  </template>
+  <header
+    class="home-hero grid-background"
+    th:with="home=${theme.config.home},
+      authorName=${#strings.isEmpty(theme.config.blog?.author_name) ? singlePage.spec.owner : theme.config.blog.author_name},
+      author=${contributorFinder.getContributor(authorName)},
+      english=${home?.english_name},
+      chinese=${#strings.isEmpty(home?.chinese_name) ? (author != null and author.name == authorName ? author.displayName : site.title) : home.chinese_name},
+      description=${#strings.isEmpty(home?.description) ? site.subtitle : home.description}"
+  >
+    <div class="content-container">
+      <div class="home-intro">
+        <div class="home-profile">
+          <div class="home-identity">
+            <p
+              class="home-welcome"
+              th:text="${#strings.isEmpty(home?.welcome)} ? #{home.welcome} : ${home.welcome}"
+            ></p>
+            <h1>
+              <span th:text="#{home.introduction}"></span>
+              <th:block th:if="${not #strings.isEmpty(english)}"
+                ><strong th:text="${english}"></strong
+              ></th:block>
+              <span class="home-name" th:if="${not #strings.isEmpty(chinese)}">
+                <span th:text="${chinese}"></span>
+                <span class="home-name-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              </span>
+            </h1>
+            <p
+              class="home-description"
+              th:if="${not #strings.isEmpty(description)}"
+              th:text="${description}"
+            ></p>
+            <div class="home-links">
+              <div class="home-actions">
+                <a class="home-read" th:href="@{/}"
+                  ><span th:text="#{home.read}"></span
+                  ><svg data-mingcute="arrow-right-up-circle-line"></svg
+                ></a>
+                <th:block
+                  th:replace="~{modules/page-link :: link(${home?.about_page}, 1, null, 'home-about', ~{modules/home :: aboutContent})}"
+                />
+              </div>
+              <div class="home-extras">
+                <th:block th:replace="~{modules/home-palette :: picker}" />
+                <div
+                  class="home-kit"
+                  th:if="${not #lists.isEmpty(home?.technologies) or not #lists.isEmpty(home?.tools)}"
+                >
+                  <h2 class="home-kit-title" th:text="#{home.kit}"></h2>
+                  <div class="home-kit-groups">
+                    <th:block
+                      th:replace="~{modules/home :: toolkit(${home?.technologies}, #{home.technologies})}"
+                    />
+                    <th:block
+                      th:replace="~{modules/home :: toolkit(${home?.tools}, #{home.tools})}"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <section
+          class="home-writing"
+          aria-labelledby="home-writing-title"
+          th:if="${home?.show_statistics != false}"
+        >
+          <header class="home-writing-label home-section-heading">
+            <p class="home-section-eyebrow" th:text="#{writing.eyebrow}"></p>
+            <h2 id="home-writing-title" th:text="#{home.writingJournal}"></h2>
+          </header>
+          <th:block th:replace="~{modules/home-writing :: card}" />
+        </section>
+      </div>
+      <hr class="home-divider" />
+    </div>
+  </header>
+  <th:block th:replace="~{modules/home-recent :: content}" />
+  <th:block th:replace="~{modules/home-projects :: content}" />
+  <th:block th:replace="~{modules/home-photos :: content}" />
+</include>

@@ -1,0 +1,14 @@
+<aside
+  th:fragment="blog"
+  class="blog-sidebar"
+  th:if="${theme.config.blog?.sidebar_modules == null or not #lists.isEmpty(theme.config.blog.sidebar_modules)}"
+  th:aria-label="#{blog.siteInfo}"
+>
+  <div
+    class="sticky-stack"
+    th:with="selected=${(theme.config.blog?.sidebar_modules != null and not #lists.contains(theme.config.blog.sidebar_modules, 'profile')) or #strings.isEmpty(theme.config.blog?.author_name) ? null : contributorFinder.getContributor(theme.config.blog.author_name)}, author=${selected != null and selected.name == theme.config.blog.author_name ? selected : null}"
+  >
+    <th:block th:replace="~{modules/profile :: card(${author})}" />
+    <th:block th:replace="~{modules/discovery :: discovery}" />
+  </div>
+</aside>
