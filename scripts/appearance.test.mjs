@@ -86,6 +86,7 @@ void test("快速切换和跨标签偏好使旧动画失效，迟到更新不覆
   await tick();
   assert.equal(f.root.dataset.colorScheme, "light");
   assert.equal(f.root.classList.contains("scheme-transition"), false);
+  assert.deepEqual(f.sounds, []);
   f.window.close();
 });
 
@@ -134,7 +135,9 @@ const preferences = (
 ).match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
 const pickerSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/accent-picker.ts", import.meta.url), "utf8"),
-).replace("export function", "function");
+)
+  .replace(/^import .*;\n/gm, "")
+  .replace("export function", "function");
 const pickerMarkup = await readFile(
   new URL("../src/modules/home-palette.html", import.meta.url),
   "utf8",

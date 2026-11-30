@@ -1,3 +1,4 @@
+import { mountSheetScrollbar } from "./sheet-scrollbar";
 import type { PlaySound } from "./sound";
 
 type Position = { height: number; offset: number; shade: number };
@@ -12,17 +13,21 @@ export function initReadingDrawer(
   reducedMotion: MediaQueryList,
   playSound: PlaySound,
   revealCurrent: () => void,
+  showAllHeadings: (show: boolean) => void,
 ) {
   const root = document.documentElement;
   const desktop = matchMedia("(min-width: 1024px)");
   const heading = dialog.querySelector<HTMLElement>("[data-reading-drag]")!;
   const toggle = dialog.querySelector<HTMLButtonElement>("[data-reading-expand]")!;
   const closer = dialog.querySelector<HTMLButtonElement>("[data-close-dialog]")!;
+  mountSheetScrollbar(panels);
   let origin: { placeholder: Comment; trigger: HTMLElement } | null = null;
   let afterClosing: (() => void) | undefined;
   let sheet = false;
   let compact = 0;
   let maximum = 0;
+  let compactContentHeight = 0;
+  let allHeadings = false;
   let stop: Stop = "compact";
   let position: Position = { height: 0, offset: 0, shade: 0 };
   let frame = 0;
@@ -110,6 +115,13 @@ export function initReadingDrawer(
     return { width: window.innerWidth, height, bottom: Math.max(0, bottom) };
   }
   let measured = viewportBounds();
+  function displayAllHeadings(show: boolean) {
+    if (allHeadings === show) return false;
+    allHeadings = show;
+    dialog.toggleAttribute("data-expanded", show);
+    showAllHeadings(show);
+    return true;
+  }
   function measure() {
     measured = viewportBounds();
     const { width, height, bottom } = measured;
@@ -125,7 +137,9 @@ export function initReadingDrawer(
       parseFloat(style.paddingBottom) +
       parseFloat(style.borderTopWidth) +
       parseFloat(style.borderBottomWidth);
-    const natural = chrome + panels.firstElementChild!.getBoundingClientRect().height;
+    if (!allHeadings)
+      compactContentHeight = panels.firstElementChild!.getBoundingClientRect().height;
+    const natural = chrome + compactContentHeight;
     compact = sheet
       ? Math.min(
           natural,
@@ -133,11 +147,20 @@ export function initReadingDrawer(
           height <= 500 ? Math.max(height * 0.75, chrome + 176) : height * 0.5,
         )
       : maximum;
-    if (natural <= compact || !sheet) maximum = compact;
+    if (
+      !sheet ||
+      (!allHeadings && natural <= compact && !panels.querySelector(".toc-children[hidden]"))
+    )
+      maximum = compact;
     updateToggle();
   }
   function settle(next: Stop, immediate = false) {
     stop = next;
+    const changed = displayAllHeadings(sheet && next === "expanded");
+    if (changed && sheet && next === "compact") {
+      measure();
+      paint(position);
+    }
     updateToggle();
     const target = { height: next === "expanded" ? maximum : compact, offset: 0, shade: 1 };
     if (immediate) {
@@ -160,6 +183,7 @@ export function initReadingDrawer(
     origin = null;
     closing = false;
     if (dialog.open) dialog.close();
+    displayAllHeadings(false);
     previous?.placeholder.replaceWith(tools);
     root.classList.remove("drawer-open");
     dialog.style.removeProperty("height");
@@ -199,8 +223,8 @@ export function initReadingDrawer(
     root.classList.add("drawer-open");
     dialog.showModal();
     dialog.focus({ preventScroll: true });
-    measure();
     stop = "compact";
+    measure();
     updateToggle();
     panels.scrollTop = 0;
     paint({
@@ -291,19 +315,34 @@ export function initReadingDrawer(
     const consumed = before - visible;
     drag.panelTravel += consumed;
     delta -= consumed;
-    paint({
-      height: Math.max(compact, visible),
-      offset: Math.max(0, compact - visible),
-      shade: Math.min(1, visible / compact),
-    });
+    if (visible !== before)
+      paint({
+        height: Math.max(compact, visible),
+        offset: Math.max(0, compact - visible),
+        shade: Math.min(1, visible / compact),
+      });
+    if (delta <= 0 && visible === maximum && maximum > compact) displayAllHeadings(true);
     if (delta < 0 && drag.list) {
       const previous = panels.scrollTop;
       panels.scrollTop -= delta;
       drag.scrolling = panels.scrollTop !== previous;
     }
   });
+  dialog.addEventListener(
+    "touchmove",
+    (event) => {
+      // On touch browsers, prevent the competing native pan only after a vertical drag.
+      if (!drag || !event.cancelable || event.touches.length !== 1) return;
+      const { clientX, clientY } = event.touches[0];
+      const vertical = Math.abs(clientY - drag.y);
+      if (drag.moved || (vertical >= 8 && vertical >= Math.abs(clientX - drag.x)))
+        event.preventDefault();
+    },
+    { passive: false },
+  );
   function coast(velocity: number) {
-    if (reducedMotion.matches || Math.abs(velocity) < 0.1) return;
+    if (reducedMotion.matches || root.dataset.motion === "reduced" || Math.abs(velocity) < 0.1)
+      return;
     let time = performance.now();
     const tick = (now: number) => {
       const elapsed = Math.min(32, now - time);
@@ -330,6 +369,7 @@ export function initReadingDrawer(
     const visible = position.height - position.offset;
     if (previous.scrolling && position.height === maximum && position.offset === 0) {
       stop = "expanded";
+      displayAllHeadings(true);
       updateToggle();
       coast(velocity);
       return;
@@ -435,7 +475,7 @@ export function initReadingDrawer(
     releasePointer();
     const handleFocused = document.activeElement === toggle;
     measure();
-    settle(stop, true);
+    settle(sheet ? stop : "compact", true);
     if (handleFocused && !sheet) closer.focus({ preventScroll: true });
     revealCurrent();
   }

@@ -8,13 +8,13 @@
       <header class="home-section-heading">
         <p class="home-section-eyebrow" th:text="#{home.recentWritingEyebrow}"></p>
         <h2 id="home-recent-writing-title" th:text="#{home.recentWriting}"></h2>
+        <a class="home-section-more" th:href="@{/archives}"
+          ><span th:text="#{home.allWriting}"></span><svg data-mingcute="arrow-right-line"></svg
+        ></a>
       </header>
       <ol class="home-writing-list" role="list">
         <th:block th:replace="~{modules/home-recent :: posts(1, 4, 0)}" />
       </ol>
-      <a class="home-section-more" th:href="@{/archives}"
-        ><span th:text="#{home.allWriting}"></span><svg data-mingcute="arrow-right-line"></svg
-      ></a>
     </section>
     <section
       class="home-recent-section home-recent-moments"
@@ -24,13 +24,13 @@
       <header class="home-section-heading">
         <p class="home-section-eyebrow" th:text="#{home.recentMomentsEyebrow}"></p>
         <h2 id="home-recent-moments-title" th:text="#{home.recentMoments}"></h2>
+        <a class="home-section-more" th:href="@{/moments}"
+          ><span th:text="#{home.allMoments}"></span><svg data-mingcute="arrow-right-line"></svg
+        ></a>
       </header>
       <ol class="home-moment-list" role="list">
         <th:block th:replace="~{modules/home-recent :: moments(1, 4)}" />
       </ol>
-      <a class="home-section-more" th:href="@{/moments}"
-        ><span th:text="#{home.allMoments}"></span><svg data-mingcute="arrow-right-line"></svg
-      ></a>
     </section>
   </div>
 </div>
@@ -66,7 +66,6 @@
           th:text="${entry.status.excerpt}"
         ></p>
       </div>
-      <span class="home-entry-arrow"><svg data-mingcute="arrow-right-up-line"></svg></span>
     </a>
   </li>
   <th:block th:if="${result.hasNext and #lists.size(publicPosts) < remaining}">
@@ -102,7 +101,6 @@
         th:if="${#strings.isEmpty(text)}"
         th:text="#{home.mediaMoment}"
       ></p>
-      <span class="home-entry-arrow"><svg data-mingcute="arrow-right-up-line"></svg></span>
     </a>
   </li>
   <th:block th:if="${result.hasNext and #lists.size(publicMoments) < remaining}">

@@ -48,6 +48,31 @@
 .js:is(.keyboard-open, .editing) :is(.reading-toolbar, .back-to-top) {
   display: none;
 }
+@media (width < 768px) and (pointer: coarse) {
+  .icon-button.floating-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .floating-button::before {
+    content: "";
+    position: absolute;
+    inset: 0.125rem;
+    z-index: -1;
+    border: 1px solid var(--color-border);
+    border-radius: 0.625rem;
+    background: var(--color-header);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 20px #0f172a12;
+    pointer-events: none;
+  }
+  .floating-button:active::before {
+    background: var(--color-soft);
+  }
+}
 @media (min-width: 1024px) {
   .floating-button {
     width: 2.75rem;

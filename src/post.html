@@ -40,7 +40,14 @@
         th:href="@{${post.owner.permalink}}"
       >
         <span class="post-author-avatar" aria-hidden="true">
-          <svg data-mingcute="circle-user-line" data-profile-icon></svg>
+          <th:block th:if="${#strings.isEmpty(post.owner.avatar)}">
+            <th:block th:replace="~{modules/profile :: defaultAvatar}" />
+          </th:block>
+          <svg
+            th:unless="${#strings.isEmpty(post.owner.avatar)}"
+            data-mingcute="circle-user-line"
+            data-profile-icon
+          ></svg>
           <img
             th:if="${not #strings.isEmpty(post.owner.avatar)}"
             th:src="${post.owner.avatar}"

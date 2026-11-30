@@ -1,4 +1,5 @@
 import "../css/pages/links.css";
+import { soundConfirmation } from "./sound";
 import { showToast } from "./toast";
 
 /** Links 2.5 returns a native redirect, including field/message for rejected forms. */
@@ -27,15 +28,52 @@ const dialog = document.querySelector<HTMLDialogElement>("#link-application-dial
 const panel = document.querySelector<HTMLElement>("[data-link-panel]");
 const trigger = document.querySelector<HTMLButtonElement>("[data-open-link-application]");
 const initial = applicationResult(new URL(location.href));
+let copyRequest = 0;
 function openApplication() {
   if (!dialog || !panel || dialog.open) return;
+  copyRequest++;
   dialog.showModal();
   dialog.focus({ preventScroll: true });
   document.documentElement.classList.add("link-dialog-open");
 }
 if (dialog && panel && (trigger || initial)) {
   dialog.append(panel);
-  if (trigger) trigger.hidden = false;
+  if (trigger) {
+    trigger.hidden = false;
+    const footer = document.querySelector(".footer-base");
+    if (footer) {
+      const credits = footer.querySelector(".content-container") ?? footer;
+      let footerStart = 0;
+      let viewportHeight = 0;
+      let avoidFooter = false;
+      const updateApplicationOffset = () => {
+        if (!avoidFooter) return;
+        const visibleFooter = Math.max(0, viewportHeight + window.scrollY - footerStart);
+        trigger.style.setProperty("--link-apply-footer-space", `${visibleFooter}px`);
+      };
+      const updateApplicationAccess = () => {
+        // If the footer already reaches the first viewport, scrolling cannot reveal the trigger.
+        footerStart = footer.getBoundingClientRect().top + window.scrollY;
+        viewportHeight = document.documentElement.clientHeight;
+        const keepAvailable = footerStart <= viewportHeight;
+        trigger.toggleAttribute("data-footer-in-first-viewport", keepAvailable);
+        avoidFooter = false;
+        if (keepAvailable) {
+          const button = trigger.getBoundingClientRect();
+          const content = credits.getBoundingClientRect();
+          avoidFooter = button.left < content.right && button.right > content.left;
+        }
+        if (avoidFooter) updateApplicationOffset();
+        else trigger.style.removeProperty("--link-apply-footer-space");
+      };
+      updateApplicationAccess();
+      window.addEventListener("resize", updateApplicationAccess);
+      window.addEventListener("scroll", updateApplicationOffset, { passive: true });
+      const resize = new ResizeObserver(updateApplicationAccess);
+      resize.observe(document.body);
+      resize.observe(footer);
+    }
+  }
   trigger?.addEventListener("click", openApplication);
   dialog.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;
@@ -92,8 +130,10 @@ function setCopied(copied: boolean) {
   copy.querySelector("[data-copy-icon]")?.toggleAttribute("hidden", copied);
   copy.querySelector("[data-copy-success-icon]")?.toggleAttribute("hidden", !copied);
 }
-copy?.addEventListener("click", async () => {
+copy?.addEventListener("click", async (event) => {
   if (!siteInfo || !copyStatus) return;
+  const request = ++copyRequest;
+  const confirm = soundConfirmation(event);
   const text = [...siteInfo.querySelectorAll("div")]
     .map(
       (row) => `${row.querySelector("dt")?.textContent}: ${row.querySelector("dd")?.textContent}`,
@@ -105,6 +145,7 @@ copy?.addEventListener("click", async () => {
     copyStatus.hidden = true;
     setCopied(true);
     copyResetTimer = window.setTimeout(() => setCopied(false), 2000);
+    if (dialog?.open && request === copyRequest) confirm();
   } catch {
     window.clearTimeout(copyResetTimer);
     setCopied(false);
@@ -145,7 +186,8 @@ if (initial) {
   showResult(initial);
 }
 
-if (form && region && status) {
+const submit = panel?.querySelector<HTMLButtonElement>('button[type="submit"]');
+if (form && region && status && submit) {
   const image = form.querySelector<HTMLImageElement>("[data-captcha-image]")!;
   const refresh = form.querySelector<HTMLButtonElement>("[data-captcha-refresh]")!;
   const captchaStatus = form.querySelector<HTMLElement>("[data-captcha-status]")!;
@@ -190,7 +232,6 @@ if (form && region && status) {
     event.preventDefault();
     if (sending) return;
     sending = true;
-    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
     // Keep keyboard focus while the request is pending; `sending` prevents
     // repeat submissions without removing the focused control from the dialog.
     submit.setAttribute("aria-disabled", "true");

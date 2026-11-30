@@ -12,7 +12,7 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
   const intro = dialog.querySelector<HTMLElement>(".auth-intro")!;
   const back = dialog.querySelector<HTMLButtonElement>(".auth-back")!;
   const card = dialog.querySelector<HTMLElement>(".auth-card")!;
-  const sheetHeading = card.querySelector<HTMLElement>(".auth-sheet-heading")!;
+  const isMobileSheet = () => window.matchMedia("(max-width: 600px)").matches;
   let opener: HTMLElement | undefined;
   let signingOut = false;
   let frame: HTMLIFrameElement | null = null;
@@ -51,24 +51,25 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
   function releasePull() {
     const id = pull?.id;
     pull = undefined;
-    if (id !== undefined && sheetHeading.hasPointerCapture(id))
-      sheetHeading.releasePointerCapture(id);
+    if (id !== undefined && dialog!.hasPointerCapture(id)) dialog!.releasePointerCapture(id);
     delete dialog!.dataset.dragging;
   }
   function resetPull() {
     releasePull();
     dialog!.style.removeProperty("--auth-pull");
   }
-  sheetHeading.addEventListener("pointerdown", (event) => {
+  dialog.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) {
       resetPull();
       return;
     }
     if (
       event.button !== 0 ||
-      !window.matchMedia("(max-width: 600px)").matches ||
+      !isMobileSheet() ||
       !dialog.classList.contains("has-page") ||
-      dialog.classList.contains("is-closing")
+      dialog.classList.contains("is-closing") ||
+      !(event.target instanceof Element) ||
+      !event.target.closest(".auth-grip, .auth-sheet-heading")
     )
       return;
     pull = {
@@ -78,9 +79,8 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
       started: event.timeStamp,
       offset: 0,
     };
-    sheetHeading.setPointerCapture(event.pointerId);
   });
-  sheetHeading.addEventListener("pointermove", (event) => {
+  dialog.addEventListener("pointermove", (event) => {
     if (!pull || pull.id !== event.pointerId) return;
     const dy = event.clientY - pull.y;
     if (!dialog.hasAttribute("data-dragging")) {
@@ -92,11 +92,24 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
       const transform = window.getComputedStyle(dialog).transform;
       pull.offset = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m42;
       for (const animation of dialog.getAnimations()) animation.finish();
+      dialog.setPointerCapture(event.pointerId);
       dialog.dataset.dragging = "";
     }
     dialog.style.setProperty("--auth-pull", Math.max(0, pull.offset + dy) + "px");
   });
-  sheetHeading.addEventListener("pointerup", (event) => {
+  dialog.addEventListener(
+    "touchmove",
+    (event) => {
+      // Safari can hand a drag from the title back to the long form's scroller.
+      if (!pull || !event.cancelable || event.touches.length !== 1) return;
+      const { clientX, clientY } = event.touches[0];
+      const down = clientY - pull.y;
+      if (dialog.hasAttribute("data-dragging") || (down > 0 && down >= Math.abs(clientX - pull.x)))
+        event.preventDefault();
+    },
+    { passive: false },
+  );
+  dialog.addEventListener("pointerup", (event) => {
     if (!pull || pull.id !== event.pointerId) return;
     const distance = event.clientY - pull.y;
     const elapsed = Math.max(1, event.timeStamp - pull.started);
@@ -107,19 +120,20 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
     if (dismiss) close();
     else resetPull();
   });
-  sheetHeading.addEventListener("lostpointercapture", (event) => {
-    if (event.target === sheetHeading && pull?.id === event.pointerId) resetPull();
+  dialog.addEventListener("lostpointercapture", (event) => {
+    if (event.target === dialog && pull?.id === event.pointerId) resetPull();
   });
-  sheetHeading.addEventListener("pointercancel", resetPull);
+  dialog.addEventListener("pointercancel", (event) => {
+    if (pull?.id === event.pointerId) resetPull();
+  });
   function resizeForm() {
-    if (pull) resetPull();
+    if (pull && !isMobileSheet()) resetPull();
     syncFormTheme();
   }
 
   function hideForm() {
     body.classList.remove("is-ready");
     body.setAttribute("aria-busy", "true");
-    if (dialog!.classList.contains("has-page")) body.classList.add("is-switching");
   }
 
   function close() {
@@ -269,7 +283,6 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
       if (outgoing) {
         outgoing.remove();
         outgoing = null;
-        body.classList.add("is-switching");
         heading.focus({ preventScroll: true });
       }
       frame.inert = false;
@@ -385,7 +398,7 @@ export function initLoginDialog(closeMenus: () => void, formStyle: string) {
     frame = null;
     outgoing?.remove();
     outgoing = null;
-    body.classList.remove("is-ready", "is-switching");
+    body.classList.remove("is-ready");
     body.style.removeProperty("--auth-height");
     dialog.classList.remove("is-closing", "has-page");
     const trigger = opener?.getClientRects().length

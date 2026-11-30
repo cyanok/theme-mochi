@@ -44,6 +44,15 @@
   height: 100%;
   object-fit: cover;
 }
+@media (width < 768px) {
+  .hide-mobile-covers {
+    --post-card-cover-text-width: 100%;
+    --post-card-cover-text-padding: 0;
+  }
+  .hide-mobile-covers .post-card-cover {
+    display: none;
+  }
+}
 .pinned-label {
   order: 0;
   display: flex;
@@ -193,8 +202,8 @@
   }
   .post-card.has-cover:is(:hover, :focus-within)
     :is(h2, .post-card-date, .post-card-excerpt, .post-card-stats) {
-    width: 66.667%;
-    padding-right: 1rem;
+    width: var(--post-card-cover-text-width, 66.667%);
+    padding-right: var(--post-card-cover-text-padding, 1rem);
   }
 }
 @media (hover: hover) and (min-width: 640px) {
@@ -246,8 +255,8 @@
     clip-path: inset(0);
   }
   .post-card.has-cover :is(h2, .post-card-date, .post-card-excerpt, .post-card-stats) {
-    width: 66.667%;
-    padding-right: 1rem;
+    width: var(--post-card-cover-text-width, 66.667%);
+    padding-right: var(--post-card-cover-text-padding, 1rem);
   }
 }
 .page-enter .post-preview:nth-child(-n + 3) {

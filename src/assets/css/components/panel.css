@@ -45,3 +45,23 @@
   font-size: 0.8125rem;
   color: var(--color-accent);
 }
+.sheet-scrollbar {
+  display: none;
+  position: absolute;
+  inset-block: 0.5rem;
+  inset-inline-end: 0.25rem;
+  width: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-faint) 14%, transparent);
+  pointer-events: none;
+}
+.sheet-scrollbar::after {
+  content: "";
+  position: absolute;
+  top: var(--sheet-thumb-top);
+  left: 0;
+  width: 100%;
+  height: var(--sheet-thumb-size);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--color-faint) 80%, transparent);
+}

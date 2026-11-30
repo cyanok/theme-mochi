@@ -6,6 +6,10 @@
   outline-offset: 4px;
   border-radius: 0.25rem;
 }
+:root[data-pointer-input]
+  :is(#mc-open, [data-open-reading], [data-open-link-application], [data-open-share]):focus {
+  outline: none;
+}
 /* Modal entry and anchor navigation focus containers before their controls. */
 :is(
   #main-content,

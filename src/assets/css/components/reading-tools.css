@@ -84,6 +84,9 @@
 .reading-drawer .toc-toggle {
   display: inline-flex;
 }
+.reading-drawer .toc-toggle[hidden] {
+  display: none;
+}
 .toc-toggle:hover {
   color: var(--color-accent);
 }
@@ -166,13 +169,15 @@
   min-height: 0;
 }
 .reading-drawer .reading-tools {
-  position: static;
+  position: relative;
   height: 100%;
   grid-template-rows: minmax(0, 1fr);
 }
 .reading-drawer .reading-panels {
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  overflow-anchor: none;
 }
 .reading-drawer .toc-panel {
   border: 0;
@@ -213,7 +218,8 @@
 .reading-drawer[data-presentation="sheet"] .drawer-heading {
   padding-top: 1.125rem;
   cursor: grab;
-  touch-action: pinch-zoom;
+  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
   user-select: none;
 }
 .reading-drawer[data-presentation="sheet"] .reading-handle {
@@ -242,7 +248,14 @@
   opacity: 0.45;
 }
 .reading-drawer[data-presentation="sheet"] .reading-panels {
+  touch-action: pan-x;
   touch-action: pan-x pinch-zoom;
+}
+.reading-drawer[data-presentation="sheet"][data-expanded] .reading-panels {
+  scrollbar-width: none;
+}
+.reading-drawer[data-presentation="sheet"][data-expanded] .sheet-scrollbar:not([hidden]) {
+  display: block;
 }
 .reading-drawer[data-dragging] {
   user-select: none;

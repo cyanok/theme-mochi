@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 
 import { articleShareUrl, socialShareUrl } from "../src/assets/js/share-links.ts";
 import { wrapPosterText } from "../src/assets/js/share-media.ts";
+import { soundConfirmation } from "../src/assets/js/sound.ts";
 import { showToast } from "../src/assets/js/toast.ts";
 import { mountToasts } from "./helpers/toast-fixture.mjs";
 
@@ -37,6 +38,8 @@ function fixture({ stored = false, blocked = false, hideCount = false, fetch } =
       },
     },
     fetch,
+    performance: dom.window.performance,
+    createSoundPlayer: () => () => {},
     showToast,
     root: document.querySelector("div"),
   });
@@ -149,7 +152,7 @@ void test("海报长中英文和 emoji 按宽度截断，不超行或拆开码�
 const dialogSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/article-share.ts", import.meta.url), "utf8"),
 )
-  .replace(/^import .*;\n/, "")
+  .replace(/^import .*;\n/gm, "")
   .replace("export function", "function")
   .replace('import("./share-media")', "Promise.resolve(testRenderer)");
 const dialogMarkup = await readFile(
@@ -188,7 +191,12 @@ function dialogFixture(renderer = {}) {
   HTMLElement.prototype.getClientRects = function () {
     return this.closest("[hidden]") ? [] : [{}];
   };
-  Object.assign(dom.window, { articleShareUrl, socialShareUrl, testRenderer: renderer });
+  Object.assign(dom.window, {
+    articleShareUrl,
+    socialShareUrl,
+    soundConfirmation,
+    testRenderer: renderer,
+  });
   let now = 0;
   let timerId = 0;
   const timers = new Map();

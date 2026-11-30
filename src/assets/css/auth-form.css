@@ -109,6 +109,33 @@ body.gateway-page {
   background: color-mix(in srgb, var(--color-secondary) 94%, black);
   opacity: 1;
 }
+#logout-form .user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-muted) 20%, transparent);
+  border-radius: var(--radius-button);
+  background: var(--color-soft);
+}
+#logout-form .user-avatar {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  object-fit: cover;
+}
+#logout-form .user-details {
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+#logout-form .user-name {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
 .gateway-wrapper .signup-notice-content,
 .gateway-wrapper .login-notice-content {
   margin-top: 24px;

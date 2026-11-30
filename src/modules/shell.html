@@ -47,14 +47,10 @@
       <details sec:authorize="isAuthenticated()" class="account-menu menu-disclosure" data-menu>
         <summary class="icon-button" th:aria-label="#{nav.account}" th:title="#{nav.account}">
           <svg data-mingcute="user-1-line" data-account-icon></svg>
-          <img
-            data-account-avatar
-            th:data-default-avatar="@{/assets/images/default-avatar.webp}"
-            alt=""
-            width="28"
-            height="28"
-            hidden
-          />
+          <span data-account-default hidden>
+            <th:block th:replace="~{modules/profile :: defaultAvatar}" />
+          </span>
+          <img data-account-avatar alt="" width="28" height="28" hidden />
         </summary>
         <div class="menu-popover">
           <a th:href="@{/uc}">
@@ -82,16 +78,23 @@
   </div>
 </header>
 
-<th:block th:fragment="brandContent">
-  <img
-    th:if="${not #strings.isEmpty(site.logo)}"
-    th:src="${site.logo}"
-    alt=""
-    width="32"
-    height="32"
-  />
-  <span th:if="${#strings.isEmpty(site.logo)}" class="brand-mark" aria-hidden="true">
-    <img th:src="@{/assets/images/mochi-mark.webp}" alt="" width="30" height="30" />
+<th:block
+  th:fragment="brandContent"
+  th:with="logo=${#strings.isEmpty(theme.config.header?.logo) ? site.logo : theme.config.header.logo}"
+>
+  <span
+    class="brand-mark"
+    th:classappend="${not #strings.isEmpty(logo)} ? 'brand-mark-custom'"
+    aria-hidden="true"
+  >
+    <img th:if="${not #strings.isEmpty(logo)}" th:src="@{${logo}}" alt="" />
+    <img
+      th:unless="${not #strings.isEmpty(logo)}"
+      th:src="@{/assets/images/mochi-mark.webp}"
+      alt=""
+      width="30"
+      height="30"
+    />
   </span>
   <span class="brand-title" th:text="${site.title}">Mochi</span>
 </th:block>
@@ -111,6 +114,7 @@
     <button class="auth-close icon-button" type="button" th:aria-label="#{action.close}">
       <svg data-mingcute="close-line"></svg>
     </button>
+    <div class="auth-grip" aria-hidden="true"></div>
     <div class="auth-card">
       <div class="auth-sheet-heading">
         <div class="auth-brand">

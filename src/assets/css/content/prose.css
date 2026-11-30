@@ -13,6 +13,28 @@
   line-height: 1.5;
   margin: 2.5rem 0 1rem;
 }
+.prose [data-toc-destination]:focus {
+  outline: none;
+  border-radius: 0.25rem;
+  animation: heading-arrival 1.6s ease-out;
+}
+@keyframes heading-arrival {
+  0%,
+  25% {
+    background-color: var(--color-accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+:root[data-motion="reduced"] .prose [data-toc-destination]:focus {
+  animation-timing-function: step-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prose [data-toc-destination]:focus {
+    animation: heading-arrival 1.6s step-end !important;
+  }
+}
 .prose h1 {
   font-size: 2rem;
 }
@@ -75,6 +97,76 @@
 }
 .prose li::marker {
   color: var(--color-faint);
+}
+.prose :is(ul[data-type="taskList"], ul.contains-task-list:not(:has(> li:not(.task-list-item)))) {
+  padding-inline-start: 0;
+}
+.prose ul[data-type="taskList"] > li[data-type="taskItem"] {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr);
+  align-items: start;
+  gap: 0.625em;
+}
+.prose li[data-type="taskItem"] > label {
+  display: grid;
+  place-items: center;
+  height: 1.75em;
+  pointer-events: none;
+}
+.prose li.task-list-item:has(> input[type="checkbox"], > p:first-child > input[type="checkbox"]) {
+  position: relative;
+  list-style: none;
+  padding-inline-start: 1.625em;
+}
+.prose :is(li.task-list-item, li.task-list-item > p:first-child) > input[type="checkbox"] {
+  position: absolute;
+  inset-block-start: calc((1lh - 1em) / 2);
+  inset-inline-start: 0;
+}
+.prose
+  :is(li[data-type="taskItem"] > label, li.task-list-item, li.task-list-item > p:first-child)
+  > input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  border: 1px solid var(--color-faint);
+  border-radius: 0.25em;
+  background: transparent;
+  color: var(--color-on-accent);
+  opacity: 1;
+  &:checked {
+    border-color: var(--color-accent-solid);
+    background: var(--color-accent-solid);
+  }
+  &:checked::before {
+    content: "";
+    width: 0.5em;
+    height: 0.3em;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-0.05em) rotate(-45deg);
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
+    &:checked::before {
+      content: none;
+    }
+  }
+}
+.prose li[data-type="taskItem"] > div > :first-child {
+  margin-top: 0;
+}
+.prose li[data-type="taskItem"] > div > :last-child {
+  margin-bottom: 0;
+}
+.prose li[data-type="taskItem"] > div > ul[data-type="taskList"] {
+  margin-block: 0.5rem 0;
+}
+.prose :is([data-prose-footnote], .footnote-item[id], .footnote-ref > a[id]) {
+  scroll-margin-top: 6rem;
 }
 .prose pre {
   --code-footer-height: 1.75rem;
@@ -212,10 +304,24 @@
 .prose figure {
   margin-inline: 0;
 }
+.prose
+  figure:has(> figcaption):has(
+    > :is(img, picture, .prose-image),
+    > a > :is(img, picture, .prose-image)
+  ) {
+  width: fit-content;
+  max-width: 100%;
+}
 .prose figcaption {
   text-align: center;
   font-size: 0.875rem;
   color: var(--color-faint);
+}
+.prose
+  figure:has(> :is(img, picture, .prose-image), > a > :is(img, picture, .prose-image))
+  > figcaption {
+  contain: inline-size;
+  overflow-wrap: anywhere;
 }
 .prose hr {
   border: 0;

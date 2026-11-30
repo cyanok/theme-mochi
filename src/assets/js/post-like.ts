@@ -1,9 +1,11 @@
+import { createSoundPlayer, soundConfirmationWindow } from "./sound";
 import { showToast } from "./toast";
 
 /** Halo records an upvote; local storage only prevents repeats in this browser. */
 export function initPostLike(root: HTMLElement) {
   const button = root.querySelector<HTMLButtonElement>("[data-post-like]");
   if (!button) return;
+  const playSound = createSoundPlayer();
   const count = button.querySelector<HTMLElement>("[data-post-like-count]")!;
   let dismissFeedback: (() => void) | undefined;
   const key = `mochi.post-upvote.${button.dataset.name}`;
@@ -24,13 +26,14 @@ export function initPostLike(root: HTMLElement) {
     button!.title = (liked ? button!.dataset.liked : button!.dataset.label) ?? "";
   }
   sync();
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", async (event) => {
     if (pending) return;
     if (liked) {
       showToast(button.dataset.repeated ?? "", "success", button);
       return;
     }
     pending = true;
+    const started = performance.now();
     dismissFeedback?.();
     sync();
     try {
@@ -50,6 +53,8 @@ export function initPostLike(root: HTMLElement) {
       } catch {}
       count.textContent = String(Number(count.textContent) + 1);
       showToast(button.dataset.success ?? "", "success", button);
+      if (event.isTrusted && performance.now() - started < soundConfirmationWindow)
+        playSound("confirm");
     } catch {
       dismissFeedback = showToast(button.dataset.error ?? "", "error", button);
     } finally {

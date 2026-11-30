@@ -55,7 +55,10 @@ export function initAppearance(playSound: PlaySound) {
     const version = revision;
     desiredScheme = scheme;
     const update = () => {
-      if (version === revision) setScheme(scheme);
+      if (version !== revision) return;
+      const changed = root.dataset.colorScheme !== scheme;
+      setScheme(scheme);
+      if (changed) playSound(scheme === "dark" ? "lightoff" : "lighton");
     };
     if (!document.startViewTransition || reducedMotion.matches || root.dataset.motion === "reduced")
       update();
@@ -101,7 +104,6 @@ export function initAppearance(playSound: PlaySound) {
       };
       void current.finished.then(finish, finish);
     }
-    playSound(scheme === "dark" ? "lightoff" : "lighton");
   }
   function toggleScheme(event?: MouseEvent) {
     selectScheme(desiredScheme === "dark" ? "light" : "dark", event);

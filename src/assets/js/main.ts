@@ -2,6 +2,7 @@ import "../css/main.css";
 import { initAppearance } from "./appearance";
 import "./social-links";
 import { initCodeBlocks } from "./code-blocks";
+import { initCommentInputSize } from "./comment-input-size";
 import { initArticleImages } from "./content-images";
 import { initFloatingTools } from "./floating-tools";
 import { initLoginDialog } from "./login-dialog";
@@ -12,7 +13,7 @@ import { canAccessConsole } from "./permissions";
 import { initImageGlow, initProse } from "./prose";
 import { initQuickActions } from "./quick-actions";
 import { initReading } from "./reading";
-import { initSearchShortcut, openSearch, searchAvailable } from "./search";
+import { initSearchShortcut, openSearch, searchAvailable, searchOpen } from "./search";
 import { runningDays } from "./site-days";
 import { createSoundPlayer } from "./sound";
 import { initTagCloud } from "./tag-cloud";
@@ -24,6 +25,7 @@ import authFormStyle from "../css/auth-form.css?url";
 document.querySelectorAll<HTMLElement>(".prose").forEach((root) => initCodeBlocks(root));
 const geometry = initPageGeometry();
 initToasts();
+document.querySelectorAll<HTMLElement>(".comment-body").forEach(initCommentInputSize);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const playSound = createSoundPlayer();
 const appearance = initAppearance(playSound);
@@ -39,6 +41,18 @@ initSearchShortcut(() => {
   quickActions?.close(true);
   navigation.closeMenus();
 });
+
+// Safari can carry the dialog's focus ring back to a pointer-operated trigger.
+document.addEventListener(
+  "pointerdown",
+  () => document.documentElement.setAttribute("data-pointer-input", ""),
+  { capture: true, passive: true },
+);
+document.addEventListener(
+  "keydown",
+  () => document.documentElement.removeAttribute("data-pointer-input"),
+  true,
+);
 
 let scrollScheduled = false;
 function updateScroll() {
@@ -71,11 +85,12 @@ document.querySelectorAll<HTMLImageElement>("[data-profile-image]").forEach((ima
 });
 
 document.querySelectorAll<HTMLButtonElement>("[data-search]").forEach((button) =>
-  button.addEventListener("click", () => {
+  button.addEventListener("click", (event) => {
     if (searchAvailable()) {
       navigation.closeMenus();
+      const wasOpen = searchOpen();
       openSearch();
-      playSound("open");
+      if (event.isTrusted && !wasOpen && searchOpen()) playSound("open");
     }
   }),
 );
@@ -89,16 +104,23 @@ if (consoleLink) {
         user?: { spec?: { avatar?: string } };
       };
       if (Array.isArray(user.roles) && canAccessConsole(user.roles)) consoleLink.hidden = false;
+      const icon = document.querySelector("[data-account-icon]");
+      const avatarUrl = user.user?.spec?.avatar;
+      if (!avatarUrl) {
+        const fallback = document.querySelector<HTMLElement>("[data-account-default]");
+        if (fallback) {
+          fallback.hidden = false;
+          icon?.setAttribute("hidden", "");
+        }
+        return;
+      }
       const avatar = document.querySelector<HTMLImageElement>("[data-account-avatar]");
-      const customAvatar = user.user?.spec?.avatar;
-      const avatarUrl = customAvatar || avatar?.dataset.defaultAvatar;
-      if (avatar && avatarUrl) {
-        avatar.dataset.default = String(!customAvatar);
+      if (avatar) {
         avatar.addEventListener(
           "load",
           () => {
             avatar.hidden = false;
-            document.querySelector<SVGElement>("[data-account-icon]")?.setAttribute("hidden", "");
+            icon?.setAttribute("hidden", "");
           },
           { once: true },
         );
@@ -139,24 +161,8 @@ document.addEventListener("keydown", (event) => {
   appearance.toggleScheme();
 });
 
-// 原生 click 包含鼠标、触屏及键盘激活；专用动作自己选择音效，避免一次动作播放两次。
 document.addEventListener("click", (event) => {
-  if (!(event.target instanceof Element)) return;
-  const closedMenu = navigation.closeOutsideMenus(event.target);
-  const control = event.target.closest<HTMLElement>("a,button,summary");
-  if (
-    control?.matches(
-      "[disabled],[aria-disabled=true],summary,[data-scheme-toggle],[data-open-menu],[data-open-reading],[data-close-dialog],[data-search],[data-upvote]",
-    )
-  )
-    return;
-  if (closedMenu) {
-    playSound("close");
-    return;
-  }
-  if (!control) return;
-  if (control.closest(".prose, .comments")) return;
-  playSound("click");
+  if (event.target instanceof Element) navigation.closeOutsideMenus(event.target);
 });
 
 // 按日历日期计算，避免夏令时造成一天少算或多算。

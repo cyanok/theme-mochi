@@ -1,6 +1,42 @@
-// Enhance Halo's rendered HTML in place; keep authored links, media and table cells intact.
+const markdownTaskCheckbox =
+  ':is(li.task-list-item, li.task-list-item > p:first-child) > input[type="checkbox"]';
+const editorTaskCheckbox =
+  'ul[data-type="taskList"] > li[data-type="taskItem"] > label > input[type="checkbox"]';
+const footnoteLinks =
+  ':is(.footnote-ref > a, sup > a[aria-describedby="footnote-label"], a[data-footnote-ref], a.footnote-backref, a.data-footnote-backref, a[data-footnote-backref])[href^="#"]';
+
+function initFootnoteLinks(root: HTMLElement) {
+  const doc = root.ownerDocument;
+  for (const link of root.querySelectorAll<HTMLAnchorElement>(footnoteLinks)) {
+    let id: string;
+    try {
+      id = decodeURIComponent(link.hash.slice(1));
+    } catch {
+      continue;
+    }
+    if (!id) continue;
+
+    let target = doc.getElementById(id);
+    if (!root.contains(target)) {
+      // Halo can prefix a rendered ID in addition to the prefix already present in the link.
+      target = doc.getElementById(`user-content-${id}`);
+    }
+    if (!target || !root.contains(target)) continue;
+    if (target.id !== id) link.setAttribute("href", `#${encodeURIComponent(target.id)}`);
+    target.setAttribute("data-prose-footnote", "");
+    if (!target.matches("a[href], [tabindex]")) target.tabIndex = -1;
+  }
+}
+
+// Enhance Halo's rendered HTML in place; keep media and table cells intact.
 export function initProse(root: HTMLElement) {
   const doc = root.ownerDocument;
+  root
+    .querySelectorAll<HTMLInputElement>(`${editorTaskCheckbox}, ${markdownTaskCheckbox}`)
+    .forEach((checkbox) => {
+      checkbox.disabled = true;
+    });
+  initFootnoteLinks(root);
   root.querySelectorAll<HTMLTableElement>("table").forEach((table) => {
     if (table.closest(".prose-table")) return;
     const existing = table.parentElement?.classList.contains("halo-table-wrapper");

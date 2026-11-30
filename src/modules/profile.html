@@ -7,22 +7,9 @@
     class="profile-heading"
     th:if="${theme.config.blog?.sidebar_modules == null or #lists.contains(theme.config.blog.sidebar_modules, 'profile')}"
   >
-    <span
-      class="avatar profile-avatar"
-      aria-hidden="true"
-      th:with="defaultAvatar=${author != null and #strings.isEmpty(author.avatar)}"
-    >
-      <svg data-mingcute="user-3-line" data-profile-icon></svg>
-      <img
-        th:src="${defaultAvatar ? #theme.assets('/images/default-avatar.webp') : (author != null ? author.avatar : (#strings.isEmpty(site.logo) ? #theme.assets('/images/mochi-mark.webp') : site.logo))}"
-        th:data-default="${defaultAvatar}"
-        data-profile-image
-        hidden
-        alt=""
-        width="64"
-        height="64"
-      />
-    </span>
+    <th:block
+      th:replace="~{modules/profile :: avatar(${author != null ? author.avatar : (#strings.isEmpty(site.logo) ? #theme.assets('/images/mochi-mark.webp') : site.logo)})}"
+    />
     <div>
       <h2>
         <a
@@ -88,3 +75,27 @@
     ><strong data-uptime-days></strong><span th:text="#{stats.days}"></span>
   </p>
 </section>
+
+<span th:fragment="avatar(imageUrl)" class="avatar profile-avatar" aria-hidden="true">
+  <th:block th:if="${#strings.isEmpty(imageUrl)}">
+    <th:block th:replace="~{modules/profile :: defaultAvatar}" />
+  </th:block>
+  <svg
+    th:unless="${#strings.isEmpty(imageUrl)}"
+    data-mingcute="user-3-line"
+    data-profile-icon
+  ></svg>
+  <img
+    th:unless="${#strings.isEmpty(imageUrl)}"
+    th:src="${imageUrl}"
+    data-profile-image
+    hidden
+    alt=""
+    width="64"
+    height="64"
+  />
+</span>
+
+<span th:fragment="defaultAvatar" class="default-avatar" aria-hidden="true">
+  <svg data-mingcute="user-3-fill"></svg>
+</span>

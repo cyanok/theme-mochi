@@ -42,7 +42,7 @@ Halo 核心接口以 `v2.27.2` 为已核对版本，目标版本源码优先于�
 | 设置键                            | 类型／默认                                   | 作用与缺省行为                                                                                 |
 | --------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | basic.color_scheme                | radio：system / light / dark；system         | 无访客主动选择时的默认明暗                                                                     |
-| basic.sound_enabled               | switch；true                                 | 全站操作音效；false 时不加载声音资源，无访客静音开关                                           |
+| basic.sound_enabled               | switch；true                                 | 全站操作音效；false 时不加载声音资源。启用时由访客用本地偏好 `mochi.sound-muted` 静音          |
 | basic.quick_actions_enabled       | switch；true                                 | 默认启用鼠标右键快捷菜单，保留已存关闭值；无额外点击入口；关闭不生成菜单／弹窗，不查询随机文章 |
 | basic.social_links                | array；空                                    | label、url、icon、hover_color；仅在页脚显示，由页脚开关控制；空列表不显示，空图标回退链接图标  |
 | basic.site_start_date             | date；空                                     | 供侧栏运行天数与页脚年份共用；天数按访客本地日历计算，空、非法或未来日期隐藏                   |
@@ -85,7 +85,8 @@ Halo 核心接口以 `v2.27.2` 为已核对版本，目标版本源码优先于�
 | footer.show_social               | switch；true                                                     | 控制页脚手动社交链接；RSS 不受此开关影响，个人主页首屏不重复展示                                                                    |
 | home.show_statistics             | switch；true                                                     | 显示首屏写作统计卡片；关闭时不执行专属请求或加载统计脚本                                                                            |
 | blog.sidebar_modules             | checkbox 多选；profile, stats, categories, tags                  | 根路径博客列表及分页的资料、统计、分类、标签；空数组移除侧栏；关闭模块跳过专属 Finder，手机仍隐藏侧栏                               |
-| blog.show_card_cover             | switch；true                                                     | 根路径博客列表及分页是否渲染卡片封面；关闭时同时移除封面布局类，分类与标签归档缩略图独立                                            |
+| blog.show_card_cover             | switch；true                                                     | 博客列表是否渲染卡片封面，关闭时同时移除封面布局类。分类与标签归档缩略图独立                                                        |
+| blog.show_mobile_card_cover      | switch；true                                                     | 总开关开启时，可单独在小于 768px 的视口隐藏封面，标题和摘要使用可用的整行宽度                                                       |
 | blog.card_meta                   | checkbox 多选；date, author, categories, visits, likes, comments | 仅博客列表及其分页的卡片元信息；空数组隐藏信息行，原生文章数据不变                                                                  |
 | post.body_size                   | radio；standard                                                  | small 15px、standard 16px、large 18px；旧 comfortable 显示为较大并仍为18px；正文与标题协调缩放，代码独立字号                        |
 | post.show_cover                  | switch；true                                                     | 控制正文前的封面及其图片预览入口；正文内容、Halo 文章封面数据与分享海报仍可使用原图                                                 |
@@ -225,7 +226,7 @@ Halo 原生服务限制已发布、未删除，再与上述公开筛选相交；
 - 否则角色非空且每个角色均标记 `rbac.authorization.halo.run/disallow-access-console: "true"` 时禁止。
 - 其余按原生允许规则；查询失败保留用户中心，不推断为管理员。
 
-同一已登录用户查询响应的 `user.spec.avatar` 用于导航账号头像，不使用首页作者资料代替。自定义头像优先，缺失时使用模板通过 `data-default-avatar` 提供的 `default-avatar.webp`；默认图不写回用户资料。图片加载成功才替换等尺寸占位内的线框图标；查询或图片加载失败保留图标。匿名状态不发起该查询，不持久化用户响应。字段以 [Halo 2.27.2 User](https://github.com/halo-dev/halo/blob/v2.27.2/api/src/main/java/run/halo/app/core/extension/User.java) 与 [UC 用户接口](https://github.com/halo-dev/halo/blob/v2.27.2/application/src/main/java/run/halo/app/core/endpoint/uc/UcUserEndpoint.java) 为依据。
+同一已登录用户查询响应的 `user.spec.avatar` 用于导航账号头像，不使用首页作者资料代替。自定义头像加载成功后替换线框图标。查询成功且该字段为空时，显示模板内联的人物徽标，通过 CSS 继承站点配色，无需请求默认图文件。查询或图片加载失败保留线框图标。默认头像不写回用户资料。匿名状态不发起该查询，不持久化用户响应。字段以 [Halo 2.27.2 User](https://github.com/halo-dev/halo/blob/v2.27.2/api/src/main/java/run/halo/app/core/extension/User.java) 与 [UC 用户接口](https://github.com/halo-dev/halo/blob/v2.27.2/application/src/main/java/run/halo/app/core/endpoint/uc/UcUserEndpoint.java) 为依据。
 
 入口显示不代替服务端授权；不持久化完整用户或角色响应。认证页面与 setup 由 Halo 渲染。
 
@@ -335,7 +336,9 @@ Search 与 Comment 通过公开 CSS 变量适配。Comment 3.4.0 没有公开输
 
 Search 1.8.0 的 `--halo-search-widget-primary-color` 同时控制选中结果背景、普通结果关键词和输入框焦点环；选中标题／关键词固定白色，摘要固定90%白色，没有独立选中颜色变量。在默认蓝色的深色模式下，白字与当前派生的 `#70aefb` 的对比度为2.30:1，摘要合成后为2.13:1；只换成 `#2563eb` 会使普通关键词在 `#293343` 上降为2.46:1。因此保留现有映射，不把单一状态达标当作修复。最小上游契约是独立的选中结果背景变量，让选中背景与关键词分开配置；还需独立的输入提示颜色变量，解决浅色状态中固定 `#9ca3af` 提示字与白底仅2.54:1的问题。所有普通文字以4.5:1为验证目标，不穿透私有 Shadow DOM 或复制内部样式。变量范围以 [Search 1.8.0 自定义样式](https://github.com/halo-dev/plugin-search-widget/blob/v1.8.0/README.md#自定义样式)及安装实物为准，旧的已过时变量不能视为仍有效的覆盖入口。
 
-comment-next 1.1.1 的兼容入口同样把 `--halo-cw-primary-1-color` 映射到主色，提交按钮背景与选中排序文字共用该色。当前由 `--color-accent-solid-white` 提供适合固定白字的按钮背景，不直接使用对比度不足的亮色按钮底；同一背景色用于深色排序文字时仍可能对比度不足，不将提交按钮达标称为评论全状态达标。安装实物中的 `--comment-next-primary-color` 仍同时用于文字及多个白字按钮／计数背景，仅替换它不能同时解决这些角色；需要插件提供独立的实色控件背景与文字强调变量。本主题继续使用公开变量，不穿透 Shadow DOM 或增加内部样式补丁。
+comment-next 1.1.1 的兼容入口同样把 `--halo-cw-primary-1-color` 映射到主色，提交按钮背景与选中排序文字共用该色。当前由 `--color-accent-solid-white` 提供适合固定白字的按钮背景，不直接使用对比度不足的亮色按钮底；同一背景色用于深色排序文字时仍可能对比度不足，不将提交按钮达标称为评论全状态达标。安装实物中的 `--comment-next-primary-color` 仍同时用于文字及多个白字按钮／计数背景，仅替换它不能同时解决这些角色；需要插件提供独立的实色控件背景与文字强调变量。本主题对配色继续使用公开变量。
+
+Comment Next 1.1.1 的工具组外圈、表情面板外框和内部隔线共用 `--comment-next-border-subtle-color`。边框与搜索区使用少量强调色混合主题次级底色，分类区的强调色更浅。已安装版本的背景模糊未生效，主题通过颜色变量适配。1.1.1 的编辑器字号为 15px，独立于基础字号变量，且未暴露编辑器样式部件。主题只在启用 Comment Next 的评论挂载区为开放 Shadow DOM 添加触屏字号覆盖，限定其文本输入控件至少为 16px。文章、独立页和留言的评论随初始页面处理，瞬间在展开并挂载评论时处理。手动缩放与插件编辑、回复和提交由浏览器及插件继续负责。插件升级时复验输入字号、明暗及配色。[Comment Next 1.1.1 主题定制说明](https://github.com/acanyo/plugin-comment-next/blob/30546c2d4c7039fcfe9c46fe0eec2f455a42b861/README.md)
 
 主题用自有 `.comment-body` 网格容器承载 `halo:comment`，同宽度刷新／历史返回只恢复此前测得的内容区最小高度，让插件挂载节点占据可见区域；通过 ResizeObserver 观察公开 comment-widget／comment-next 宿主，达到记忆高度时释放占位；评论区公开 click 事件（含键盘激活）也会释放，避免短分页残留旧高度。不依赖其内部 ID、私有 DOM、观察器或初始化 API。评论插件本身的资源加载、可见性触发与淡入不由主题重写，不能将预留区域误作已加载评论。
 

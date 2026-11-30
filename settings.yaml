@@ -333,7 +333,15 @@ spec:
             - $el: p
               attrs:
                 class: mochi-settings-description
-              children: 菜单内容在 Halo“菜单”管理；站点 Logo 与标题在“系统设置”修改。
+              children: 菜单内容在 Halo“菜单”管理，站点标题在“系统设置”修改。
+        - $formkit: attachment
+          name: logo
+          label: 导航 Logo
+          value: ""
+          accepts: [image/png, image/jpeg, image/webp, image/avif, image/svg+xml]
+          key: mochi_header_logo
+          help: 仅用于顶部导航。留空时使用 Halo 系统设置的站点 Logo，两处均未设置时显示 Mochi 标志。
+          outer-class: mochi-settings-field
         - $formkit: menuSelect
           name: menu_name
           label: 导航菜单
@@ -376,13 +384,20 @@ spec:
             - $el: p
               attrs:
                 class: mochi-settings-description
-              children: 博客首页和分页共用此处的卡片设置。每页文章数在 Halo“系统设置”调整。
+              children: 设置博客文章卡片的外观。每页文章数在 Halo“系统设置”调整。
         - $formkit: switch
           name: show_card_cover
           label: 显示列表封面
           value: true
-          help: 控制博客首页和分页中的卡片封面。文章详情的封面可单独设置。
+          help: 关闭后，所有博客文章列表都隐藏封面。文章详情的封面独立设置。
           key: mochi_blog_show_card_cover
+          outer-class: mochi-settings-field
+        - $formkit: switch
+          name: show_mobile_card_cover
+          label: 移动端显示列表封面
+          value: true
+          help: 列表封面开启时，可在宽度小于 768px 的屏幕上单独隐藏封面。
+          key: mochi_blog_show_mobile_card_cover
           outer-class: mochi-settings-field
         - $formkit: checkbox
           name: card_meta
@@ -505,7 +520,7 @@ spec:
                 label: 较大（18px）
           id: mochi_body_size
           key: mochi_post_body_size
-          help: 正文分别为 15、16、18px；标题协调缩放，代码字号保持不变。
+          help: 标题随正文字号协调缩放。
           options-class: flex flex-wrap gap-x-6 gap-y-2
           outer-class: mochi-settings-field
         - $el: div

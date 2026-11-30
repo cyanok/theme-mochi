@@ -1,3 +1,5 @@
+import { createSoundPlayer } from "./sound";
+
 export function initAccentPicker(picker: HTMLElement) {
   const toggle = picker.querySelector<HTMLButtonElement>(".home-palette-toggle")!;
   const panel = picker.querySelector<HTMLElement>(".home-palette-panel")!;
@@ -17,7 +19,9 @@ export function initAccentPicker(picker: HTMLElement) {
   sync();
   picker.addEventListener("change", (event) => {
     if (!(event.target instanceof HTMLInputElement) || !event.target.checked) return;
+    const before = root.dataset.accentChoice;
     document.dispatchEvent(new CustomEvent("mochi:accent-change", { detail: event.target.value }));
+    if (event.isTrusted && root.dataset.accentChoice !== before) createSoundPlayer()("click");
   });
   document.addEventListener("mochi:accent-updated", sync);
   document.addEventListener("click", (event) => {

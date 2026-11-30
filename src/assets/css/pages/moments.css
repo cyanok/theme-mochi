@@ -61,30 +61,28 @@
 }
 /* Hash navigation focuses the structural li; show its temporary cue on the card.
    Interactive descendants keep the site's regular keyboard focus outline. */
-.moments-list > li:target {
+.moments-list > li[tabindex="-1"]:focus {
   outline: none;
 }
 .moments-list > li:target > .moment-card {
-  outline: 2px solid transparent;
-  outline-offset: 3px;
   animation: moment-locate 2.8s ease-in-out;
 }
 @keyframes moment-locate {
   0%,
   50% {
-    outline-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   }
   25%,
   100% {
-    outline-color: transparent;
+    border-color: var(--color-border);
   }
 }
 @keyframes moment-locate-quiet {
   from {
-    outline-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
   }
   to {
-    outline-color: transparent;
+    border-color: var(--color-border);
   }
 }
 :root[data-motion="reduced"] .moments-list > li:target > .moment-card {
@@ -262,7 +260,6 @@
 }
 .moment-comments .comment-body {
   grid-template-columns: minmax(0, 1fr);
-  overflow-x: auto;
 }
 .moment-actions [aria-expanded="true"] {
   color: var(--color-accent);

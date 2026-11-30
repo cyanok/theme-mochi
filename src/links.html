@@ -141,155 +141,161 @@
             <svg data-mingcute="close-line"></svg>
           </button>
         </div>
-        <div class="link-site-card" th:if="${linkApplicationEnabled}">
-          <span class="link-avatar">
-            <svg data-mingcute="link-line" data-profile-icon></svg>
-            <img
-              class="enhanced-only"
-              th:if="${not #strings.isEmpty(site.logo)}"
-              th:src="@{${site.logo}}"
-              alt=""
-              data-profile-image
-            />
-          </span>
-          <dl data-link-site-info>
-            <div>
-              <dt th:text="#{links.siteName}"></dt>
-              <dd th:text="${site.title}"></dd>
-            </div>
-            <div>
-              <dt th:text="#{links.siteUrl}"></dt>
-              <dd th:text="${site.url}" data-site-url></dd>
-            </div>
-            <div th:if="${not #strings.isEmpty(site.subtitle)}">
-              <dt th:text="#{links.siteDescription}"></dt>
-              <dd th:text="${site.subtitle}"></dd>
-            </div>
-            <div th:if="${not #strings.isEmpty(site.logo)}">
-              <dt>Logo</dt>
-              <dd th:text="${site.logo}" data-site-logo></dd>
-            </div>
-          </dl>
-          <button
-            class="button link-copy-button enhanced-only"
-            type="button"
-            data-copy-link-info
-            th:data-copied="#{links.copied}"
-            th:data-copy-error="#{links.copyError}"
-          >
-            <svg data-mingcute="copy-2-line" data-copy-icon></svg>
-            <svg data-mingcute="check-circle-line" data-copy-success-icon hidden></svg>
-            <span data-copy-label aria-live="polite" th:text="#{links.copy}"></span>
-          </button>
-          <p class="link-copy-status" data-copy-status role="status" hidden></p>
-        </div>
-        <p
-          class="link-application-intro"
-          th:text="${linkApplicationEnabled} ? #{links.review} : #{links.closed}"
-        ></p>
-        <div
-          data-link-application
-          th:data-success="#{links.success}"
-          th:data-error="#{links.error}"
-          th:data-closed="#{links.closed}"
-          th:data-captcha-error="#{links.captchaError}"
-          th:data-rate-limit="#{links.rateLimit}"
-          th:data-capacity="#{links.capacity}"
-          th:data-csrf-error="#{links.csrfError}"
-          th:data-sending="#{plugins.sending}"
-          th:data-captcha-load-error="#{links.captchaLoadError}"
-          th:data-captcha-loading="#{links.captchaLoading}"
-        >
-          <p data-form-status class="form-status" role="status" tabindex="-1" hidden></p>
-          <form
-            class="plugin-form"
+        <div class="link-application-body">
+          <div
+            class="link-site-card"
             th:if="${linkApplicationEnabled}"
-            method="post"
-            th:action="@{/links/apply/submit}"
-            data-link-form
+            th:with="siteLogo=${#strings.isEmpty(site.logo) ? #theme.assets('/images/mochi-mark.webp') : site.logo}"
           >
-            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
-            <label
-              ><span
-                ><span th:text="#{links.name}"></span
-                ><span class="link-required" aria-hidden="true"> *</span></span
-              ><input
-                name="displayName"
-                required
-                autocomplete="organization"
-                th:placeholder="#{links.namePlaceholder}"
-            /></label>
-            <label
-              ><span
-                ><span th:text="#{links.url}"></span
-                ><span class="link-required" aria-hidden="true"> *</span></span
-              ><input name="url" type="url" required autocomplete="url" placeholder="https://"
-            /></label>
-            <label
-              ><span th:text="#{links.logo}"></span
-              ><input name="logo" type="url" placeholder="https://"
-            /></label>
-            <label
-              ><span th:text="#{links.description}"></span
-              ><input name="description" th:placeholder="#{links.optional}"
-            /></label>
-            <label
-              ><span th:text="#{links.email}"></span
-              ><input
-                name="email"
-                type="email"
-                autocomplete="email"
-                th:placeholder="#{links.emailPlaceholder}"
-            /></label>
-            <label
-              ><span th:text="#{links.backlink}"></span
-              ><input name="backlink" type="url" placeholder="https://"
-            /></label>
-            <label class="form-wide"
-              ><span th:text="#{links.feeds}"></span
-              ><textarea
-                name="feedUrls"
-                rows="2"
-                th:placeholder="#{links.feedsPlaceholder}"
-              ></textarea>
-            </label>
-            <div class="form-wide captcha-field">
+            <span class="link-avatar link-site-logo">
+              <svg data-mingcute="link-line" data-profile-icon></svg>
+              <img th:src="@{${siteLogo}}" alt="" data-profile-image />
+            </span>
+            <dl data-link-site-info>
+              <div>
+                <dt th:text="#{links.siteName}"></dt>
+                <dd th:text="${site.title}"></dd>
+              </div>
+              <div>
+                <dt th:text="#{links.siteUrl}"></dt>
+                <dd th:text="${site.url}" data-site-url></dd>
+              </div>
+              <div th:if="${not #strings.isEmpty(site.subtitle)}">
+                <dt th:text="#{links.siteDescription}"></dt>
+                <dd th:text="${site.subtitle}"></dd>
+              </div>
+              <div>
+                <dt>Logo</dt>
+                <dd th:text="${siteLogo}" data-site-logo></dd>
+              </div>
+            </dl>
+            <button
+              class="button link-copy-button enhanced-only"
+              type="button"
+              data-copy-link-info
+              th:data-copied="#{links.copied}"
+              th:data-copy-error="#{links.copyError}"
+            >
+              <svg data-mingcute="copy-2-line" data-copy-icon></svg>
+              <svg data-mingcute="check-circle-line" data-copy-success-icon hidden></svg>
+              <span data-copy-label aria-live="polite" th:text="#{links.copy}"></span>
+            </button>
+            <p class="link-copy-status" data-copy-status role="status" hidden></p>
+          </div>
+          <p
+            class="link-application-intro"
+            th:text="${linkApplicationEnabled} ? #{links.review} : #{links.closed}"
+          ></p>
+          <div
+            data-link-application
+            th:data-success="#{links.success}"
+            th:data-error="#{links.error}"
+            th:data-closed="#{links.closed}"
+            th:data-captcha-error="#{links.captchaError}"
+            th:data-rate-limit="#{links.rateLimit}"
+            th:data-capacity="#{links.capacity}"
+            th:data-csrf-error="#{links.csrfError}"
+            th:data-sending="#{plugins.sending}"
+            th:data-captcha-load-error="#{links.captchaLoadError}"
+            th:data-captcha-loading="#{links.captchaLoading}"
+          >
+            <p data-form-status class="form-status" role="status" tabindex="-1" hidden></p>
+            <form
+              id="link-application-form"
+              class="plugin-form"
+              th:if="${linkApplicationEnabled}"
+              method="post"
+              th:action="@{/links/apply/submit}"
+              data-link-form
+            >
+              <input type="hidden" name="_csrf" th:value="${csrfToken}" />
               <label
                 ><span
-                  ><span th:text="#{links.captcha}"></span
+                  ><span th:text="#{links.name}"></span
                   ><span class="link-required" aria-hidden="true"> *</span></span
-                ><input name="captchaCode" required autocomplete="off"
+                ><input
+                  name="displayName"
+                  required
+                  autocomplete="organization"
+                  th:placeholder="#{links.namePlaceholder}"
               /></label>
-              <button
-                type="button"
-                class="captcha-image-button"
-                data-captcha-refresh
-                th:aria-label="#{links.refreshCaptcha}"
-                th:title="#{links.refreshCaptcha}"
-                disabled
-              >
-                <img
-                  th:src="@{/links/apply/captcha}"
-                  th:alt="#{links.captchaImage}"
-                  data-captcha-image
-                />
-              </button>
-              <p class="form-help" data-captcha-status role="status"></p>
-            </div>
-            <div class="form-wide form-actions">
-              <button
-                class="button link-dialog-control"
-                type="button"
-                data-close-link-application
-                th:text="#{links.cancel}"
-              ></button>
-              <button class="button link-submit" type="submit" th:text="#{links.submit}"></button>
-            </div>
-          </form>
+              <label
+                ><span
+                  ><span th:text="#{links.url}"></span
+                  ><span class="link-required" aria-hidden="true"> *</span></span
+                ><input name="url" type="url" required autocomplete="url" placeholder="https://"
+              /></label>
+              <label
+                ><span th:text="#{links.logo}"></span
+                ><input name="logo" type="url" placeholder="https://"
+              /></label>
+              <label
+                ><span th:text="#{links.description}"></span
+                ><input name="description" th:placeholder="#{links.optional}"
+              /></label>
+              <label
+                ><span th:text="#{links.email}"></span
+                ><input
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  th:placeholder="#{links.emailPlaceholder}"
+              /></label>
+              <label
+                ><span th:text="#{links.backlink}"></span
+                ><input name="backlink" type="url" placeholder="https://"
+              /></label>
+              <label class="form-wide"
+                ><span th:text="#{links.feeds}"></span
+                ><textarea
+                  name="feedUrls"
+                  rows="2"
+                  th:placeholder="#{links.feedsPlaceholder}"
+                ></textarea>
+              </label>
+              <div class="form-wide captcha-field">
+                <label
+                  ><span
+                    ><span th:text="#{links.captcha}"></span
+                    ><span class="link-required" aria-hidden="true"> *</span></span
+                  ><input name="captchaCode" required autocomplete="off"
+                /></label>
+                <button
+                  type="button"
+                  class="captcha-image-button"
+                  data-captcha-refresh
+                  th:aria-label="#{links.refreshCaptcha}"
+                  th:title="#{links.refreshCaptcha}"
+                  disabled
+                >
+                  <img
+                    th:src="@{/links/apply/captcha}"
+                    th:alt="#{links.captchaImage}"
+                    data-captcha-image
+                  />
+                </button>
+                <p class="form-help" data-captcha-status role="status"></p>
+              </div>
+            </form>
+          </div>
+          <noscript th:if="${linkApplicationEnabled}"
+            ><p class="form-help" th:text="#{links.noJs}"></p
+          ></noscript>
         </div>
-        <noscript th:if="${linkApplicationEnabled}"
-          ><p class="form-help" th:text="#{links.noJs}"></p
-        ></noscript>
+        <div class="form-actions" th:if="${linkApplicationEnabled}">
+          <button
+            class="button link-dialog-control"
+            type="button"
+            data-close-link-application
+            th:text="#{links.cancel}"
+          ></button>
+          <button
+            class="button link-submit"
+            type="submit"
+            form="link-application-form"
+            th:text="#{links.submit}"
+          ></button>
+        </div>
       </section>
     </div>
   </section>
