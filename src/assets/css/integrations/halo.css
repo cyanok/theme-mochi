@@ -16,7 +16,7 @@
   --halo-cw-avatar-rounded: 50%;
   --halo-search-widget-base-font-family: var(--font-sans);
   --halo-search-widget-base-rounded: 0.75rem;
-  --halo-search-widget-base-bg-color: var(--color-bg);
+  --halo-search-widget-base-bg-color: color-mix(in srgb, var(--color-accent) 2%, var(--color-soft));
   --halo-search-widget-primary-color: var(--color-accent);
   --halo-search-widget-muted-color: var(--color-faint);
   --halo-search-widget-content-color: var(--color-heading);
@@ -25,6 +25,13 @@
   --halo-search-widget-hit-bg-color: var(--color-soft);
   --halo-search-widget-divider-color: var(--color-border);
   --halo-search-widget-kbd-border-color: var(--color-border);
+}
+:root[data-color-scheme] :is(comment-widget, comment-next) {
+  --comment-next-border-subtle-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-soft));
+  --comment-next-emote-panel-bg-color: var(--color-soft);
+  --comment-next-emote-head-bg-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-soft));
+  --comment-next-emote-tabs-bg-color: color-mix(in srgb, var(--color-accent) 4%, var(--color-soft));
+  --comment-next-emote-item-hover-border-color: var(--color-border);
 }
 .prose :is(shiki-code, .katex-display, .mermaid) {
   display: block;

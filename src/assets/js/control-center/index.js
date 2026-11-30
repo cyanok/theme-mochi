@@ -1,3 +1,5 @@
+import { mountSheetScrollbar } from "../sheet-scrollbar";
+import { createSoundPlayer, isSoundMuted, setSoundMuted } from "../sound";
 import { activity, initNoteLanding, initCommentLanding } from "./activity.js";
 import { icon } from "./icons.js";
 import { t } from "./labels.js";
@@ -6,7 +8,6 @@ import {
   qa,
   escape as esc,
   state,
-  storageOK,
   storageKey,
   update,
   mark,
@@ -37,6 +38,7 @@ function mount() {
   const root = document.documentElement;
   const nav = q(".nav-actions");
   const schemeToggle = q("[data-scheme-toggle]", nav);
+  const playSound = createSoundPlayer();
 
   function usesSheet() {
     const viewport = window.visualViewport;
@@ -63,7 +65,7 @@ function mount() {
       <button type="button" class="mc-grip" aria-label="${t("expand")}" aria-expanded="false"><i></i></button>
       <header class="mc-heading"><span class="mc-mark" aria-hidden="true">${icon("grid-2-line")}</span>
         <button class="mc-icon mc-back" aria-label="${t("back")}" hidden>${icon("left-line")}</button>
-        <h2 tabindex="-1" id="mc-title">${t("title")}</h2><button class="mc-account" hidden></button>
+        <h2 tabindex="-1" id="mc-title" autofocus>${t("title")}</h2><button class="mc-account" hidden></button>
         <button class="mc-icon mc-close" aria-label="${t("close")}">${icon("close-line")}</button></header>
       <div class="mc-tabs"><div role="tablist" aria-label="${t("tabs")}">
         <button id="mc-news-tab" role="tab" data-tab="news" aria-controls="mc-body">${t("news")}</button>
@@ -78,18 +80,21 @@ function mount() {
             `<button data-filter="${key}" aria-controls="mc-body" aria-pressed="false">${label}</button>`,
         )
         .join("")}</div>
-      <section id="mc-body" tabindex="0" role="tabpanel" aria-labelledby="mc-news-tab"></section>
-      <p class="mc-footnote" hidden></p>
+      <div class="mc-body-area">
+        <section id="mc-body" tabindex="0" role="tabpanel" aria-labelledby="mc-news-tab"></section>
+      </div>
       <footer class="mc-footer"><button type="button" data-mode></button>
         <button type="button" data-section="appearance">${icon("settings-3-line")}${t("appearance")}</button></footer></div>`;
   document.body.append(panel);
   const body = q("#mc-body", panel);
+  mountSheetScrollbar(body);
   const title = q("#mc-title", panel);
   const backButton = q(".mc-back", panel);
   const tabs = q(".mc-tabs", panel);
   const filters = q(".mc-filters", panel);
-  const footnote = q(".mc-footnote", panel);
   const grip = q(".mc-grip", panel);
+  const shell = q(".mc-shell", panel);
+  const heading = q(".mc-heading", panel);
   const account = q(".mc-account", panel);
   const login = q(":scope > [data-auth-entry]", nav);
   const userMenu = q(".account-menu", nav);
@@ -123,6 +128,8 @@ function mount() {
   }
   function syncAppearance() {
     const accent = root.dataset.accentChoice || "default";
+    const sound = q("[data-ui-sound]", body);
+    if (sound) sound.checked = !isSoundMuted();
 
     for (const [key, value] of [
       ["size", selectedSize()],
@@ -138,10 +145,6 @@ function mount() {
     const dark = root.dataset.colorScheme === "dark";
     q("[data-mode]", panel).innerHTML =
       icon(dark ? "sun-line" : "moon-line") + (dark ? t("toLight") : t("toDark"));
-  }
-  function setNote(value) {
-    footnote.hidden = !value;
-    footnote.textContent = value;
   }
   function draw() {
     const ticket = ++version;
@@ -173,10 +176,9 @@ function mount() {
     body.removeAttribute("aria-busy");
     body.scrollTop = 0;
     body.tabIndex = section || tab === "trail" ? -1 : 0;
-    setNote("");
     syncMode();
     if (section === "appearance") {
-      body.innerHTML = appearanceMarkup();
+      body.innerHTML = appearanceMarkup(root.dataset.soundEnabled === "true");
       syncAppearance();
       return;
     }
@@ -196,7 +198,6 @@ function mount() {
     }
     if (section === "history" || section === "saved" || tab === "trail") {
       body.innerHTML = section ? collectionMarkup(section) : trailMarkup();
-      if (!section) setNote(storageOK() ? t("local") : t("temporary"));
       body.scrollTop = !section ? positions.trail || 0 : 0;
       return;
     }
@@ -270,19 +271,25 @@ function mount() {
     placing = true;
     placePanel();
     trigger.setAttribute("aria-expanded", "true");
-    if (!byHover) q("[role=tab][aria-selected=true]", tabs)?.focus({ preventScroll: true });
+    if (!byHover && usesSheet()) title.focus({ preventScroll: true });
+    else if (!byHover) q("[role=tab][aria-selected=true]", tabs)?.focus({ preventScroll: true });
     else if (previous === document.body) document.activeElement?.blur();
     else previous?.focus({ preventScroll: true });
     placing = false;
+    if (!byHover) playSound("open");
   }
   function closePanel(returnFocus = true) {
     clearTimeout(hoverTimer);
     hoverOnly = false;
     if (!panel.open) return;
+    stopDrag();
     panel.close();
     root.classList.remove("mc-center-open");
     trigger.setAttribute("aria-expanded", "false");
-    if (returnFocus) trigger.focus({ preventScroll: true });
+    if (returnFocus) {
+      trigger.focus({ preventScroll: true });
+      playSound("close");
+    }
   }
   function go(name) {
     remember();
@@ -302,11 +309,12 @@ function mount() {
     const source = left === "account" ? account : q(`[data-section="${left}"]`, panel);
     source?.focus({ preventScroll: true });
   }
-  function switchTab(key) {
+  function switchTab(key, trusted) {
     if (tab === key) return;
     remember();
     tab = key;
     draw();
+    if (trusted) playSound("click");
   }
   function authenticate(original) {
     closePanel(false);
@@ -379,6 +387,7 @@ function mount() {
     e.preventDefault();
     switchTab(
       e.key === "Home" ? "news" : e.key === "End" ? "trail" : tab === "news" ? "trail" : "news",
+      e.isTrusted,
     );
     q("[role=tab][aria-selected=true]", tabs).focus();
   });
@@ -410,7 +419,7 @@ function mount() {
     }
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.tab) switchTab(b.dataset.tab);
+    if (b.dataset.tab) switchTab(b.dataset.tab, e.isTrusted);
     else if (b.dataset.section) go(b.dataset.section);
     else if (b.dataset.filter && b.dataset.filter !== filter) {
       remember();
@@ -425,8 +434,10 @@ function mount() {
       mark("mochi:scheme-select", { choice, button: b, event: e });
       if (section === "appearance") syncAppearance();
     } else if (b.dataset.accent) {
+      const before = root.dataset.accentChoice;
       mark("mochi:accent-change", b.dataset.accent);
       syncAppearance();
+      if (e.isTrusted && root.dataset.accentChoice !== before) playSound("click");
     } else if (b.dataset.size) {
       setSize(b.dataset.size, b);
       syncAppearance();
@@ -472,46 +483,139 @@ function mount() {
       mark("mc:reset-reading");
     }
   });
-  let drag = null,
-    consumed = false;
+  let drag = null;
+  let suppressClick = false;
+  let coastFrame = 0;
   function stopDrag() {
+    const previous = drag;
     drag = null;
     panel.removeAttribute("data-dragging");
     panel.style.removeProperty("--mc-drag-height");
+    if (previous && panel.hasPointerCapture(previous.id)) panel.releasePointerCapture(previous.id);
+    cancelAnimationFrame(coastFrame);
+    return previous;
   }
-  grip.addEventListener("pointerdown", (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    consumed = false;
-    drag = { y: e.clientY, height: q(".mc-shell", panel).getBoundingClientRect().height };
-    grip.setPointerCapture(e.pointerId);
+  panel.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary) {
+      stopDrag();
+      return;
+    }
+    suppressClick = false;
+    cancelAnimationFrame(coastFrame);
+    if (!(e.target instanceof Element) || e.button !== 0 || !usesSheet()) return;
+    const inList = body.contains(e.target);
+    const inHeading = grip.contains(e.target) || heading.contains(e.target);
+    if (inList ? section || e.pointerType === "mouse" : !inHeading) return;
+    if (e.target.closest(".mc-close, .mc-account, .mc-back")) return;
+    const height = shell.getBoundingClientRect().height;
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      lastY: e.clientY,
+      time: e.timeStamp,
+      velocity: 0,
+      height,
+      initialHeight: height,
+      max: Math.max(
+        height,
+        (window.visualViewport?.height ?? innerHeight) * 0.88 -
+          parseFloat(getComputedStyle(panel).paddingBottom),
+      ),
+      inList,
+      moved: false,
+    };
   });
-  grip.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const distance = drag.y - e.clientY;
-    if (Math.abs(distance) < 5 && !consumed) return;
-    consumed = true;
-    const height = Math.max(150, Math.min(innerHeight * 0.88, drag.height + distance));
-    panel.style.setProperty("--mc-drag-height", height + "px");
-    panel.setAttribute("data-dragging", "");
+  panel.addEventListener("pointermove", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    if (!drag.moved) {
+      const vertical = Math.abs(e.clientY - drag.y);
+      if (vertical < 8) return;
+      if (Math.abs(e.clientX - drag.x) > vertical) {
+        stopDrag();
+        return;
+      }
+      drag.moved = true;
+      suppressClick = true;
+      panel.setPointerCapture(e.pointerId);
+      panel.style.setProperty("--mc-drag-height", drag.height + "px");
+      panel.setAttribute("data-dragging", "");
+    }
+    e.preventDefault();
+    let delta = e.clientY - drag.lastY;
+    const elapsed = e.timeStamp - drag.time;
+    drag.velocity = elapsed > 0 && elapsed < 100 ? delta / elapsed : 0;
+    drag.lastY = e.clientY;
+    drag.time = e.timeStamp;
+    if (drag.inList && delta > 0) {
+      const consumed = Math.min(delta, Math.max(0, body.scrollTop));
+      body.scrollTop -= consumed;
+      delta -= consumed;
+    }
+    const height = Math.max(150, Math.min(drag.max, drag.height - delta));
+    if (height !== drag.height) panel.style.setProperty("--mc-drag-height", height + "px");
+    if (drag.inList && delta < 0 && height === drag.max)
+      body.scrollTop += -delta - (height - drag.height);
+    drag.height = height;
   });
-  grip.addEventListener("pointerup", (e) => {
-    if (!drag) return;
-    const distance = e.clientY - drag.y;
-    stopDrag();
-    if (Math.abs(distance) <= 28) return;
-    consumed = true;
-    if (distance > 0 && !panel.hasAttribute("data-tall")) closePanel();
-    else setTall(distance < 0);
+  panel.addEventListener(
+    "touchmove",
+    (e) => {
+      // Keep a vertical drag with the sheet while single-finger movement crosses the list edge.
+      if (!drag || !e.cancelable || e.touches.length !== 1) return;
+      const { clientX, clientY } = e.touches[0];
+      const vertical = Math.abs(clientY - drag.y);
+      if (drag.moved || (vertical >= 8 && vertical >= Math.abs(clientX - drag.x)))
+        e.preventDefault();
+    },
+    { passive: false },
+  );
+  panel.addEventListener("pointerup", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const previous = stopDrag();
+    if (!previous.moved) return;
+    const distance = previous.initialHeight - previous.height;
+    if (Math.abs(distance) > 28) {
+      if (distance > 0 && !panel.hasAttribute("data-tall")) closePanel();
+      else setTall(distance < 0);
+    }
+    if (!previous.inList || !panel.hasAttribute("data-tall")) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.motion === "reduced")
+      return;
+    let velocity = e.timeStamp - previous.time < 100 ? previous.velocity : 0;
+    if (Math.abs(velocity) < 0.1) return;
+    let time = performance.now();
+    function coast(now) {
+      const elapsed = Math.min(32, now - time);
+      time = now;
+      const before = body.scrollTop;
+      body.scrollTop -= velocity * elapsed;
+      velocity *= Math.exp(-elapsed / 180);
+      if (Math.abs(velocity) > 0.03 && body.scrollTop !== before)
+        coastFrame = requestAnimationFrame(coast);
+    }
+    coastFrame = requestAnimationFrame(coast);
   });
-  grip.addEventListener("pointercancel", () => {
-    consumed = true;
-    stopDrag();
+  panel.addEventListener("pointercancel", (e) => {
+    if (drag?.id === e.pointerId) stopDrag();
   });
-  grip.addEventListener("lostpointercapture", stopDrag);
-  grip.onclick = () => {
-    if (!consumed) setTall(!panel.hasAttribute("data-tall"));
-    consumed = false;
-  };
+  panel.addEventListener("lostpointercapture", (e) => {
+    if (e.target === panel && drag?.id === e.pointerId) stopDrag();
+  });
+  panel.addEventListener(
+    "click",
+    (e) => {
+      if (!suppressClick || e.detail === 0) return;
+      suppressClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+  grip.addEventListener("click", () => {
+    setTall(!panel.hasAttribute("data-tall"));
+  });
+  body.addEventListener("wheel", () => cancelAnimationFrame(coastFrame), { passive: true });
   document.addEventListener("pointerdown", (e) => {
     if (panel.open && !usesSheet() && !panel.contains(e.target) && !trigger.contains(e.target))
       closePanel(false);
@@ -552,6 +656,9 @@ function mount() {
     if (!panel.open) return;
     if (section === "appearance") syncAppearance();
     else if (tab === "trail" && (e.key === null || e.key === storageKey)) draw();
+  });
+  panel.addEventListener("change", (e) => {
+    if (e.target.matches("[data-ui-sound]")) setSoundMuted(!e.target.checked);
   });
   addEventListener("pagehide", () => closePanel(false));
   void initReading();

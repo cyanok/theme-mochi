@@ -1,8 +1,9 @@
 import "../css/pages/moments.css";
+import { initCommentInputSize } from "./comment-input-size";
 import { initContentImages } from "./content-images";
 import { prepareMomentMedia } from "./moment-media";
 import { formatMomentTime } from "./moment-time";
-import { createSoundPlayer } from "./sound";
+import { createSoundPlayer, soundConfirmationWindow } from "./sound";
 import { showToast } from "./toast";
 
 prepareMomentMedia();
@@ -75,6 +76,7 @@ document.addEventListener("click", async (event) => {
     return;
   }
   pending.add(name);
+  const started = performance.now();
   syncLikes();
   dismissLikeFeedback?.();
   try {
@@ -91,7 +93,8 @@ document.addEventListener("click", async (event) => {
     const count = button.querySelector("[data-like-count]")!;
     count.textContent = String(Number(count.textContent) + 1);
     showToast(button.dataset.success ?? "", "success", button);
-    playSound("pop_clean");
+    if (event.isTrusted && performance.now() - started < soundConfirmationWindow)
+      playSound("confirm");
   } catch {
     dismissLikeFeedback = showToast(button.dataset.error ?? "", "error", button);
   } finally {
@@ -112,6 +115,7 @@ document.addEventListener("click", (event) => {
   if (!open || !template) return;
   const body = region.querySelector<HTMLElement>(".comment-body")!;
   body.append(template.content.cloneNode(true));
+  initCommentInputSize(body);
   template.remove();
   // Activate only Halo's comment-tag output, kept inert until this thread is opened.
   body.querySelectorAll("script").forEach((original) => {

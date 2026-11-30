@@ -10,7 +10,10 @@
     </div>
   </header>
   <div class="content-container blog-layout">
-    <div class="post-list">
+    <div
+      class="post-list"
+      th:classappend="${theme.config.blog?.show_mobile_card_cover == false ? 'hide-mobile-covers' : ''}"
+    >
       <p class="empty-state" th:if="${#lists.isEmpty(posts.items)}" th:text="#{blog.empty}"></p>
       <article
         class="post-preview"

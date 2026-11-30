@@ -7,14 +7,14 @@ spec:
   author:
     name: cyanok
     website: https://github.com/cyanok
-  description: 为个人写作而做的 Halo 博客主题，提供带目录的阅读页、独立个人主页和可切换的七套配色。
+  description: 一款为个人博客而设计的 Halo 主题，内置七套明暗配色，提供独立个人主页和文章续读等功能，使用起来不烧心。
   logo: /themes/theme-mochi/assets/images/theme-logo.webp
   homepage: https://cloudlark.cn/home
   repo: https://github.com/cyanok/theme-mochi
   issues: https://github.com/cyanok/theme-mochi/issues
   settingName: theme-mochi-setting
   configMapName: theme-mochi-configmap
-  version: 1.0.0
+  version: 1.1.0
   requires: ">=2.27.2"
   customTemplates:
     page:

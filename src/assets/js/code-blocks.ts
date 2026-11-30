@@ -1,3 +1,4 @@
+import { soundConfirmation } from "./sound";
 import { showToast } from "./toast";
 
 export function initCodeBlocks(
@@ -42,14 +43,16 @@ export function initCodeBlocks(
     button.title = copyLabel;
     button.innerHTML = COPY_ICON;
     let copying = false;
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", async (event) => {
       if (copying) return;
       copying = true;
+      const confirm = soundConfirmation(event);
       // Keep the focused control in place while preventing repeated requests.
       button.setAttribute("aria-disabled", "true");
       try {
         await doc.defaultView!.navigator.clipboard.writeText(source);
         showToast(chinese ? "代码已复制" : "Code copied", "success", button);
+        if (button.isConnected) confirm();
       } catch {
         showToast(
           chinese ? "复制失败，请手动选择代码" : "Copy failed. Select the code manually.",

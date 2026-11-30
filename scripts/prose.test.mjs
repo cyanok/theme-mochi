@@ -8,6 +8,97 @@ import { JSDOM } from "jsdom";
 
 import { initImageGlow, initProse } from "../src/assets/js/prose.ts";
 
+await test("两种正文任务列表保留状态并禁用操作，普通表单复选框保持可用", () => {
+  const { window } = new JSDOM(`
+    <div class="prose">
+      <ul data-type="taskList">
+        <li data-type="taskItem" data-checked="true">
+          <label><input type="checkbox" checked><span></span></label>
+          <div><p>完成事项</p></div>
+        </li>
+        <li data-type="taskItem" data-checked="false">
+          <label><input type="checkbox"><span></span></label>
+          <div><p>未完成事项</p></div>
+        </li>
+      </ul>
+      <ul class="contains-task-list">
+        <li class="task-list-item"><input type="checkbox" checked disabled>完成事项</li>
+        <li class="task-list-item"><p><input type="checkbox">未完成事项</p></li>
+      </ul>
+      <form><label><input type="checkbox">普通表单选项</label></form>
+    </div>
+  `);
+  try {
+    initProse(window.document.querySelector(".prose"));
+    const inputs = [...window.document.querySelectorAll("input")];
+    const formInput = inputs.pop();
+    for (const input of inputs) {
+      assert.equal(input.disabled, true);
+      input.click();
+    }
+    assert.deepEqual(
+      inputs.map((input) => input.checked),
+      [true, false, true, false],
+    );
+    assert.equal(formInput.disabled, false);
+    formInput.click();
+    assert.equal(formInput.checked, true);
+  } finally {
+    window.close();
+  }
+});
+
+await test("正文脚注修正双前缀锚点并保留每个引用，普通片段链接不受影响", () => {
+  const { window } = new JSDOM(
+    `
+    <div class="prose">
+      <sup class="footnote-ref"><a id="fnref1" href="#fn1">[1]</a></sup>
+      <sup><a id="user-content-user-content-fnref-width" aria-describedby="footnote-label" href="#user-content-fn-width">2</a></sup>
+      <sup><a id="user-content-user-content-fnref-width-2" aria-describedby="footnote-label" href="#user-content-fn-width">2</a></sup>
+      <ol>
+        <li id="fn1"><a class="footnote-backref" href="#fnref1">↩</a></li>
+        <li id="user-content-user-content-fn-width">
+          <a class="data-footnote-backref" href="#user-content-fnref-width">↩</a>
+          <a class="data-footnote-backref" href="#user-content-fnref-width-2">↩</a>
+        </li>
+      </ol>
+      <a class="footnote-backref" href="#outside">正文外的目标</a>
+      <a class="footnote-backref" href="#malformed%ZZ">损坏的片段</a>
+      <a href="#user-content-fn-width">普通链接</a>
+    </div>
+    <div id="user-content-outside"></div>
+    `,
+    { url: "https://mochi.test/article" },
+  );
+  try {
+    const root = window.document.querySelector(".prose");
+    initProse(root);
+    initProse(root);
+    const links = [...root.querySelectorAll("a")];
+    assert.deepEqual(
+      links.map((link) => link.getAttribute("href")),
+      [
+        "#fn1",
+        "#user-content-user-content-fn-width",
+        "#user-content-user-content-fn-width",
+        "#fnref1",
+        "#user-content-user-content-fnref-width",
+        "#user-content-user-content-fnref-width-2",
+        "#outside",
+        "#malformed%ZZ",
+        "#user-content-fn-width",
+      ],
+    );
+    for (const link of links.slice(0, 6)) {
+      const target = window.document.getElementById(link.hash.slice(1));
+      assert.ok(target.hasAttribute("data-prose-footnote"));
+      assert.equal(target.tabIndex, target.matches("a") ? 0 : -1);
+    }
+  } finally {
+    window.close();
+  }
+});
+
 const previewSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/content-images.ts", import.meta.url), "utf8"),
 )

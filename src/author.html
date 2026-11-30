@@ -4,18 +4,7 @@
   </template>
   <header class="page-header grid-background">
     <div class="content-container author-heading">
-      <span class="avatar profile-avatar" aria-hidden="true">
-        <svg data-mingcute="user-3-line" data-profile-icon></svg>
-        <img
-          th:if="${not #strings.isEmpty(author.spec.avatar)}"
-          th:src="${author.spec.avatar}"
-          data-profile-image
-          hidden
-          alt=""
-          width="64"
-          height="64"
-        />
-      </span>
+      <th:block th:replace="~{modules/profile :: avatar(${author.spec.avatar})}" />
       <div>
         <h1 th:text="${author.spec.displayName}"></h1>
         <p th:if="${not #strings.isEmpty(author.spec.bio)}" th:text="${author.spec.bio}"></p>

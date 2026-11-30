@@ -214,14 +214,25 @@
   background: var(--color-accent-soft);
   font-weight: 650;
 }
-#mc-body {
+.mc-body-area {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
+}
+#mc-body {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-faint) 27%, transparent) transparent;
   padding: 2px var(--mc-gutter) 12px;
+}
+#mc-center[data-presentation="sheet"][data-tall] #mc-body {
+  scrollbar-width: none;
+}
+#mc-center[data-presentation="sheet"][data-tall] .sheet-scrollbar:not([hidden]) {
+  display: block;
 }
 .mc-day + .mc-day {
   margin-top: 7px;
@@ -421,12 +432,13 @@
   font-size: 13px;
 }
 #mc-center .mc-footnote {
-  flex: none;
-  padding: 10px var(--mc-gutter) 13px;
-  text-align: center;
+  margin-top: 12px;
   color: var(--color-faint);
   font: 400 12px/1.55 var(--font-sans);
   text-wrap: pretty;
+}
+#mc-center[data-presentation="sheet"]:not([data-tall]) .mc-footnote {
+  display: none;
 }
 @media (hover: hover) {
   .mc-ready #mc-open:hover {
@@ -515,11 +527,18 @@
   padding-top: 15px;
   gap: 8px;
 }
+#mc-center[data-presentation="sheet"] .mc-heading,
+#mc-center[data-presentation="sheet"]:is([data-view="news"], [data-view="trail"]) #mc-body {
+  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
+  overflow-anchor: none;
+}
 #mc-center[data-presentation="sheet"] .mc-grip {
   display: grid;
   place-items: start center;
   padding-top: 7px;
-  touch-action: none;
+  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
   position: absolute;
   z-index: 1;
   top: 0;

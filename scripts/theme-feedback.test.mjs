@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 
 import { createMessageRenderer } from "../src/assets/js/message-content.ts";
 import { MessageFeed, messagePaper } from "../src/assets/js/message-state.ts";
+import { soundConfirmation } from "../src/assets/js/sound.ts";
 import { showToast } from "../src/assets/js/toast.ts";
 import { mountToasts } from "./helpers/toast-fixture.mjs";
 
@@ -16,15 +17,221 @@ const source = async (file) =>
     await readFile(new URL(`../src/assets/js/${file}.ts`, import.meta.url), "utf8"),
   )
     .replace(/^import .*;\n/gm, "")
-    .replaceAll("export function", "function");
+    .replaceAll("export function", "function")
+    .replaceAll("export const", "const");
 const linksSource = await source("links");
 const momentsSource = await source("moments");
 const messageSource = await source("message");
 const progressSource = await source("browse-progress");
+const soundSource = await source("sound");
 const messageTemplate = (
   await readFile(new URL("../src/page_message.html", import.meta.url), "utf8")
 ).match(/<template data-message-card-template>[\s\S]*?<\/template>/)[0];
 const tick = () => new Promise(setImmediate);
+
+await test("HTML Audio 回退在关闭时不加载，共享音轨且跳过未就绪音效", async () => {
+  const tracks = [];
+  const played = [];
+  class Audio {
+    paused = true;
+    readyState = 0;
+    constructor() {
+      tracks.push(this);
+    }
+    pause() {
+      this.paused = true;
+    }
+    play() {
+      played.push(this.src);
+      this.paused = false;
+      return Promise.resolve();
+    }
+  }
+  function makePlayer(soundEnabled) {
+    return vm.runInNewContext(`${soundSource};({createSoundPlayer,setSoundMuted});`, {
+      Audio,
+      document: {
+        documentElement: { dataset: { soundEnabled, soundBase: "/sounds" } },
+        addEventListener() {},
+      },
+      window: { setTimeout, clearTimeout, addEventListener() {} },
+      HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
+    });
+  }
+  makePlayer("false").createSoundPlayer()("open");
+  assert.equal(tracks.length, 0);
+  const player = makePlayer("true");
+  const navigation = player.createSoundPlayer();
+  const controlCenter = player.createSoundPlayer();
+  assert.equal(tracks.length, 6);
+  navigation("open");
+  tracks.forEach((track) => {
+    track.readyState = 3;
+  });
+  await tick();
+  assert.deepEqual(played, []);
+  navigation("open");
+  controlCenter("open");
+  assert.deepEqual(played, ["/sounds/panel-open.mp3"]);
+  controlCenter("close");
+  assert.deepEqual(played, ["/sounds/panel-open.mp3", "/sounds/panel-close.mp3"]);
+  assert.deepEqual(
+    tracks.filter((track) => !track.paused).map((track) => track.src),
+    ["/sounds/panel-close.mp3"],
+  );
+  player.setSoundMuted(true);
+  assert.equal(
+    tracks.every((track) => track.paused),
+    true,
+  );
+  navigation("click");
+  assert.equal(played.length, 2);
+});
+
+await test("Web Audio 不补播冷启动，按优先级与实际时长衔接，静音立即中止", async () => {
+  const starts = [];
+  const stops = [];
+  const requests = [];
+  const gestures = new Map();
+  const storage = new Map([["mochi.sound-muted", "1"]]);
+  let context;
+  class AudioContext {
+    state = "suspended";
+    currentTime = 0;
+    constructor() {
+      context = this;
+    }
+    resume() {
+      this.state = "running";
+      return Promise.resolve();
+    }
+    decodeAudioData(bytes) {
+      return Promise.resolve({ duration: 0.2, file: bytes });
+    }
+    createGain() {
+      return {
+        connect() {},
+        gain: { cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} },
+      };
+    }
+    createBufferSource() {
+      return {
+        connect(gain) {
+          return gain;
+        },
+        start(at, offset) {
+          starts.push({ file: this.buffer.file, at, offset });
+        },
+        stop(at) {
+          stops.push(at);
+        },
+      };
+    }
+  }
+  const player = vm.runInNewContext(`${soundSource};({createSoundPlayer,setSoundMuted});`, {
+    AudioContext,
+    document: {
+      documentElement: { dataset: { soundEnabled: "true", soundBase: "/sounds" } },
+      addEventListener: (event, handler) => gestures.set(event, handler),
+    },
+    window: { AudioContext, addEventListener() {} },
+    localStorage: {
+      getItem: (key) => storage.get(key),
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: (key) => storage.delete(key),
+    },
+    fetch: async (url) => {
+      requests.push(url);
+      return { ok: true, arrayBuffer: async () => url };
+    },
+  });
+  const play = player.createSoundPlayer();
+  assert.equal(requests.length, 0);
+  player.setSoundMuted(false);
+  play("open");
+  await tick();
+  assert.equal(requests.length, 6);
+  assert.deepEqual(starts, []);
+  play("open");
+  play("open");
+  play("click");
+  assert.equal(starts.length, 1);
+  context.currentTime = 0.05;
+  play("close");
+  assert.equal(starts[1].file, "/sounds/panel-close.mp3");
+  assert.equal(starts[1].at, stops[0]);
+  assert.equal(Math.round(stops[0] * 1000), 58);
+  context.currentTime = 0.5;
+  play("lighton");
+  assert.equal(starts[2].offset, 0.13);
+  player.setSoundMuted(true);
+  assert.equal(storage.get("mochi.sound-muted"), "1");
+  assert.equal(stops.length, 2);
+  context.state = "interrupted";
+  gestures.get("click")({ isTrusted: true });
+  assert.equal(context.state, "interrupted");
+  play("click");
+  assert.equal(starts.length, 3);
+});
+
+await test("历史恢复保留未能持久化的静音选择，存储正常时同步其他标签页", () => {
+  const handlers = new Map();
+  const key = "mochi.sound-muted";
+  let saved = null;
+  let canRead = true;
+  let canWrite = true;
+  function write(value) {
+    if (!canWrite) throw new Error("storage write denied");
+    saved = value;
+  }
+  const { isSoundMuted, setSoundMuted } = vm.runInNewContext(
+    `${soundSource};({isSoundMuted,setSoundMuted});`,
+    {
+      document: { documentElement: { dataset: {} }, addEventListener() {} },
+      window: { addEventListener: (event, handler) => handlers.set(event, handler) },
+      localStorage: {
+        getItem() {
+          if (!canRead) throw new Error("storage read denied");
+          return saved;
+        },
+        setItem: (_key, value) => write(value),
+        removeItem: () => write(null),
+      },
+    },
+  );
+  const restore = () => handlers.get("pageshow")({ persisted: true });
+  const storageEvent = (eventKey) => handlers.get("storage")({ key: eventKey });
+  assert.equal(isSoundMuted(), false);
+
+  setSoundMuted(true);
+  canRead = false;
+  restore();
+  storageEvent(key);
+  assert.equal(isSoundMuted(), true);
+
+  canRead = true;
+  canWrite = false;
+  setSoundMuted(false);
+  restore();
+  assert.equal(isSoundMuted(), false);
+
+  canWrite = true;
+  setSoundMuted(false);
+  saved = "1";
+  storageEvent("another-key");
+  assert.equal(isSoundMuted(), false);
+  storageEvent(key);
+  assert.equal(isSoundMuted(), true);
+  saved = null;
+  restore();
+  assert.equal(isSoundMuted(), false);
+  saved = "1";
+  restore();
+  assert.equal(isSoundMuted(), true);
+  saved = null;
+  storageEvent(null);
+  assert.equal(isSoundMuted(), false);
+});
 
 function messageFixture({
   available = true,
@@ -333,17 +540,41 @@ function linkFixture(search = "") {
     <section data-link-panel><h2>申请友链</h2><button data-close-link-application>关闭</button>
       <div data-link-application data-success="申请已提交，等待审核" data-error="提交失败" data-captcha-error="验证码错误" data-sending="正在提交">
         <p data-form-status role="status" tabindex="-1" hidden></p>
-        <form action="https://mochi.test/links/apply" data-link-form><input name="displayName" value="测试站点"><input name="captchaCode" value="invalid">
+        <form id="link-application-form" action="https://mochi.test/links/apply" data-link-form><input name="displayName" value="测试站点"><input name="captchaCode" value="invalid">
           <img data-captcha-image><button type="button" data-captcha-refresh>刷新</button><p data-captcha-status></p>
-          <button type="submit">提交</button>
         </form>
       </div>
-    </section>`,
+      <button type="submit" form="link-application-form">提交</button>
+    </section><footer><div class="footer-base"></div></footer>`,
     { url: `https://mochi.test/links${search}`, runScripts: "outside-only" },
   );
   const { window } = dom;
   const { document } = window;
   const toast = mountToasts(window);
+  let viewportHeight = 800;
+  let pageHeight = 940;
+  let footerStart = 780;
+  let footerRight = 160;
+  let contentResized;
+  Object.defineProperties(document.documentElement, {
+    clientHeight: { get: () => viewportHeight },
+    scrollHeight: { get: () => pageHeight },
+  });
+  document.querySelector(".footer-base").getBoundingClientRect = () => ({
+    top: footerStart - window.scrollY,
+    left: 0,
+    right: footerRight,
+  });
+  document.querySelector("[data-open-link-application]").getBoundingClientRect = () => ({
+    left: 100,
+    right: 140,
+  });
+  window.ResizeObserver = class {
+    constructor(callback) {
+      contentResized = callback;
+    }
+    observe() {}
+  };
   const dialog = document.querySelector("dialog");
   dialog.showModal = () => {
     dialog.open = true;
@@ -370,9 +601,10 @@ function linkFixture(search = "") {
   window.URL.createObjectURL = () => "blob:captcha";
   window.URL.revokeObjectURL = () => {};
   window.showToast = showToast;
+  window.soundConfirmation = soundConfirmation;
   vm.runInContext(linksSource, dom.getInternalVMContext());
   const form = document.querySelector("form");
-  const submit = form.querySelector('[type="submit"]');
+  const submit = document.querySelector('[type="submit"]');
   return {
     dom,
     window,
@@ -382,6 +614,16 @@ function linkFixture(search = "") {
     form,
     submit,
     requests,
+    resizeViewport(height) {
+      viewportHeight = height;
+      window.dispatchEvent(new window.Event("resize"));
+    },
+    resizeContent(height, footerTop, right = 160) {
+      pageHeight = height;
+      footerStart = footerTop;
+      footerRight = right;
+      contentResized();
+    },
     result(value) {
       result = value;
     },
@@ -390,11 +632,40 @@ function linkFixture(search = "") {
     },
     send() {
       submit.focus();
-      form.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+      submit.click();
     },
   };
 }
 
+void test("友链申请例外覆盖仍可少量滚动的短页，并计算版权区占用空间", () => {
+  const f = linkFixture();
+  try {
+    const trigger = f.document.querySelector("[data-open-link-application]");
+    assert.ok(f.document.documentElement.scrollHeight > 800);
+    assert.equal(trigger.hasAttribute("data-footer-in-first-viewport"), true);
+    const footerSpace = () => trigger.style.getPropertyValue("--link-apply-footer-space");
+    assert.equal(footerSpace(), "20px");
+    f.window.scrollY = 60;
+    f.window.dispatchEvent(new f.window.Event("scroll"));
+    assert.equal(footerSpace(), "80px");
+    f.resizeViewport(760);
+    assert.equal(trigger.hasAttribute("data-footer-in-first-viewport"), false);
+    assert.equal(footerSpace(), "");
+    f.window.scrollY = 100;
+    f.resizeViewport(760);
+    assert.equal(trigger.hasAttribute("data-footer-in-first-viewport"), false);
+    f.resizeContent(920, 750);
+    assert.equal(trigger.hasAttribute("data-footer-in-first-viewport"), true);
+    assert.equal(footerSpace(), "110px");
+    f.resizeContent(920, 750, 90);
+    assert.equal(trigger.hasAttribute("data-footer-in-first-viewport"), true);
+    assert.equal(footerSpace(), "");
+    f.resizeContent(1360, 1200);
+    assert.equal(trigger.hasAttribute("data-footer-in-first-viewport"), false);
+  } finally {
+    f.window.close();
+  }
+});
 void test("友链提交成功只显示 Toast；字段错误和失败仍就地，保留输入及原生提交契约", async () => {
   const f = linkFixture();
   const status = f.document.querySelector("[data-form-status]");

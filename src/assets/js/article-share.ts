@@ -1,4 +1,5 @@
 import { articleShareUrl, socialShareUrl } from "./share-links";
+import { soundConfirmation } from "./sound";
 
 export function initArticleShare(actions: HTMLElement, dialog: HTMLDialogElement) {
   const trigger = actions.querySelector<HTMLButtonElement>("[data-open-share]")!;
@@ -102,11 +103,12 @@ export function initArticleShare(actions: HTMLElement, dialog: HTMLDialogElement
     resetDetail();
     selected?.focus();
   });
-  copy.addEventListener("click", async () => {
+  copy.addEventListener("click", async (event) => {
     if (copying) return;
     copying = true;
     resetCopy();
     const request = copyGeneration;
+    const confirm = soundConfirmation(event);
     copy.setAttribute("aria-disabled", "true");
     try {
       await navigator.clipboard.writeText(url);
@@ -114,6 +116,7 @@ export function initArticleShare(actions: HTMLElement, dialog: HTMLDialogElement
       copyFallback.hidden = true;
       copyLabel.textContent = dialog.dataset.copied ?? "";
       copyTimer = setTimeout(resetCopy, 2000);
+      confirm();
     } catch {
       if (!dialog.open || request !== copyGeneration) return;
       copyFallback.hidden = false;

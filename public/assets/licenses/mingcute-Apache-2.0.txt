@@ -1,6 +1,6 @@
 MingCute icons by MingCute Design
 Source: https://github.com/mingcute-design/mingcute-icons
-Distributed from @iconify-json/mingcute 1.2.8; SVG paths are unmodified.
+Distributed from @iconify-json/mingcute 1.2.10; SVG paths are unmodified.
 
 Apache License
                            Version 2.0, January 2004

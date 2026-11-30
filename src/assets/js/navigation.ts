@@ -14,6 +14,10 @@ export function initNavigation(playSound: PlaySound) {
       link.setAttribute("aria-current", "page");
   });
   const menus = [...document.querySelectorAll<HTMLDetailsElement>("[data-menu]")];
+  const soundsOnToggle = (menu: HTMLDetailsElement) =>
+    desktopNavigation.matches &&
+    siteNavigation?.contains(menu) &&
+    !menu.parentElement?.closest("[data-menu]");
   function closeMenu(menu: HTMLDetailsElement, restoreFocus = false) {
     menu.open = false;
     menu.querySelector("summary")?.setAttribute("aria-expanded", "false");
@@ -34,11 +38,11 @@ export function initNavigation(playSound: PlaySound) {
       event.preventDefault();
       if (menu.open) {
         closeMenu(menu);
-        playSound("close");
+        if (event.isTrusted && soundsOnToggle(menu)) playSound("close");
         return;
       }
       openMenu(menu);
-      playSound("open");
+      if (event.isTrusted && soundsOnToggle(menu)) playSound("open");
     });
     if (siteNavigation?.contains(menu) || menu.classList.contains("account-menu")) {
       menu.addEventListener("pointerenter", (event) => {
@@ -73,15 +77,15 @@ export function initNavigation(playSound: PlaySound) {
     menus.filter((menu) => siteNavigation?.contains(menu)).forEach((menu) => closeMenu(menu));
     if (restoreFocus) menuButton?.focus();
   }
-  menuButton?.addEventListener("click", () => {
+  menuButton?.addEventListener("click", (event) => {
     if (siteNavigation?.classList.contains("is-open")) {
       closeNavigation();
-      playSound("close");
+      if (event.isTrusted) playSound("close");
     } else {
       menus.forEach((menu) => closeMenu(menu));
       siteNavigation?.classList.add("is-open");
       menuButton.setAttribute("aria-expanded", "true");
-      playSound("open");
+      if (event.isTrusted) playSound("open");
     }
   });
   menuButton?.addEventListener("keydown", (event) => {
@@ -118,11 +122,11 @@ export function initNavigation(playSound: PlaySound) {
         event.preventDefault();
         event.stopPropagation();
         closeMenu(current, true);
-        playSound("close");
+        if (event.isTrusted && soundsOnToggle(current)) playSound("close");
       } else if (siteNavigation?.classList.contains("is-open")) {
         event.preventDefault();
         closeNavigation(true);
-        playSound("close");
+        if (event.isTrusted) playSound("close");
       }
       return;
     }
@@ -132,7 +136,6 @@ export function initNavigation(playSound: PlaySound) {
     if (!siteNavigation?.contains(target) && !menuButton?.contains(target)) closeNavigation();
     const opened = menus.filter((menu) => menu.open && !menu.contains(target));
     opened.forEach((menu) => closeMenu(menu));
-    return opened.length > 0;
   }
 
   return {

@@ -18,7 +18,14 @@ const paginationSource = stripTypeScriptTypes(
 const { paginationTarget } = await import(
   `data:text/javascript,${encodeURIComponent(paginationSource)}`
 );
-const drawerModule = `data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(await readFile(new URL("../src/assets/js/reading-drawer.ts", import.meta.url), "utf8")))}`;
+const scrollbarSource = stripTypeScriptTypes(
+  await readFile(new URL("../src/assets/js/sheet-scrollbar.ts", import.meta.url), "utf8"),
+);
+const scrollbarModule = `data:text/javascript,${encodeURIComponent(scrollbarSource)}`;
+const drawerSource = stripTypeScriptTypes(
+  await readFile(new URL("../src/assets/js/reading-drawer.ts", import.meta.url), "utf8"),
+).replace('"./sheet-scrollbar"', JSON.stringify(scrollbarModule));
+const drawerModule = `data:text/javascript,${encodeURIComponent(drawerSource)}`;
 const readingSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/reading.ts", import.meta.url), "utf8"),
 ).replace('"./reading-drawer"', JSON.stringify(drawerModule));
@@ -865,6 +872,10 @@ async function readingFixture(
     window,
     HTMLElement: window.HTMLElement,
     Element: window.Element,
+    MutationObserver: window.MutationObserver,
+    ResizeObserver: class {
+      observe() {}
+    },
     history: window.history,
     matchMedia: () => desktop,
     getComputedStyle: () => ({ paddingBottom: "0", borderTopWidth: "1", borderBottomWidth: "0" }),
@@ -910,6 +921,9 @@ async function readingFixture(
   panels.firstElementChild.getBoundingClientRect = () => ({ height: contentHeight });
   Object.defineProperty(panels, "clientHeight", {
     get: () => Math.max(0, parseFloat(dialog.style.height) - 73),
+  });
+  Object.defineProperty(panels, "scrollHeight", {
+    get: () => Math.max(panels.clientHeight, contentHeight),
   });
   let listScroll = 0;
   Object.defineProperty(panels, "scrollTop", {
@@ -1040,6 +1054,19 @@ await test("底部面板先展开再滚动，下滑先回列表顶部再收起�
   f.advance();
   assert.equal(parseFloat(f.dialog.style.height), 422);
   f.pointer("pointerdown", 700, { target: f.links[0] });
+  const browserPan = new f.window.Event("touchmove", { bubbles: true, cancelable: true });
+  Object.defineProperty(browserPan, "touches", { value: [{ clientX: 100, clientY: 675 }] });
+  f.links[0].dispatchEvent(browserPan);
+  assert.equal(browserPan.defaultPrevented, true);
+  const pinch = new f.window.Event("touchmove", { bubbles: true, cancelable: true });
+  Object.defineProperty(pinch, "touches", {
+    value: [
+      { clientX: 100, clientY: 675 },
+      { clientX: 190, clientY: 670 },
+    ],
+  });
+  f.links[0].dispatchEvent(pinch);
+  assert.equal(pinch.defaultPrevented, false);
   f.pointer("pointermove", 400);
   assert.equal(parseFloat(f.dialog.style.height), 722);
   assert.equal(f.panels.scrollTop, 0);
@@ -1064,6 +1091,42 @@ await test("底部面板先展开再滚动，下滑先回列表顶部再收起�
   assert.equal(parseFloat(f.dialog.style.height), 422);
   assert.equal(f.dialog.open, true);
   assert.equal(f.captures.size, 0);
+});
+
+await test("短目录可拖到全高查看折叠下级，收起后保留各章节原来的选择", async (t) => {
+  const f = await readingFixture(t, {
+    contentHeight: 180,
+    headingsHtml: "<h2>A</h2><h3>A1</h3><h2>B</h2><h3>B1</h3><h4>B2</h4>",
+  });
+  const groups = [...f.list.querySelectorAll(".toc-toggle")];
+  f.open();
+  f.advance();
+  groups[0].click();
+  f.advance();
+  assert.deepEqual(
+    groups.map((group) => group.getAttribute("aria-expanded")),
+    ["true", "false", "false"],
+  );
+  assert.equal(f.toggle.getAttribute("aria-disabled"), "false");
+  f.pointer("pointerdown", 720, { target: f.links[0] });
+  f.pointer("pointermove", 180);
+  f.pointer("pointerup", 180, { dt: 130 });
+  f.advance();
+  assert.equal(parseFloat(f.dialog.style.height), 828);
+  assert.ok(f.dialog.hasAttribute("data-expanded"));
+  assert.equal(f.list.querySelectorAll(".toc-children[hidden]").length, 0);
+  assert.ok(groups.every((group) => group.hidden));
+  const track = f.panels.nextElementSibling;
+  f.panels.dispatchEvent(new f.window.Event("scroll"));
+  assert.equal(track.hidden, true, "展开后内容无溢出");
+  f.toggle.click();
+  f.advance();
+  assert.equal(f.dialog.hasAttribute("data-expanded"), false);
+  assert.equal(parseFloat(f.dialog.style.height), 253);
+  assert.deepEqual(
+    groups.map((group) => group.getAttribute("aria-expanded")),
+    ["true", "false", "false"],
+  );
 });
 
 await test("停靠区分轻拉、慢下拉与快速下甩；取消手势和连续关闭重开不留锁", async (t) => {
@@ -1112,7 +1175,11 @@ await test("停靠区分轻拉、慢下拉与快速下甩；取消手势和连�
 });
 
 await test("短目录自然收缩、短横屏提高初始高度，减少动效立即退出且迟到 close 不破坏重开", async (t) => {
-  const f = await readingFixture(t, { contentHeight: 80, reduced: true });
+  const f = await readingFixture(t, {
+    contentHeight: 80,
+    reduced: true,
+    headingsHtml: "<h2>第一章</h2><h2>第二章</h2>",
+  });
   f.open();
   assert.equal(parseFloat(f.dialog.style.height), 153);
   assert.equal(f.dialog.hasAttribute("data-entering"), false);

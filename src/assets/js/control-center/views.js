@@ -1,7 +1,7 @@
 import { selectRows, dayKey } from "./activity.js";
 import { icon } from "./icons.js";
 import { t } from "./labels.js";
-import { escape as esc, state, dateText, archivePath } from "./library.js";
+import { escape as esc, state, storageOK, dateText, archivePath } from "./library.js";
 import { palettes } from "./preferences.js";
 import { postId, sizes, canResume, progressText } from "./reading.js";
 const kinds = {
@@ -139,7 +139,8 @@ function trailMarkup() {
   return (
     reading +
     group("history", s.visits, s.paused ? t("pausedHint") : t("historyHint")) +
-    group("saved", s.saved, t("savedHint"))
+    group("saved", s.saved, t("savedHint")) +
+    `<p class="mc-footnote">${esc(t(storageOK() ? "local" : "temporary"))}</p>`
   );
 }
 function collectionMarkup(section) {
@@ -188,7 +189,10 @@ function options(name, items, aria) {
     .map(([key, label]) => `<button data-${name}="${key}" type="button">${label}</button>`)
     .join("")}</div>`;
 }
-function appearanceMarkup() {
+function appearanceMarkup(soundEnabled) {
+  const sound = soundEnabled
+    ? `<label class="mc-setting-line"><span>${t("sound")}</span><input type="checkbox" role="switch" data-ui-sound><i class="mc-switch" aria-hidden="true"></i></label>`
+    : "";
   return `<div class="mc-pref"><h3>${t("size")}</h3>
       ${options("size", Object.entries(sizes), t("size"))}</div>
       <div class="mc-pref"><h3>${t("scheme")}</h3>${options(
@@ -205,7 +209,7 @@ function appearanceMarkup() {
           ([key, name, color]) =>
             `<button data-accent="${key}" type="button"><i aria-hidden="true" style="--swatch:${color}"></i><span>${name}</span></button>`,
         )
-        .join("")}</div></div>`;
+        .join("")}</div></div>${sound}`;
 }
 export {
   filterNames,

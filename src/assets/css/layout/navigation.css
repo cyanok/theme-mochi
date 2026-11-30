@@ -34,7 +34,9 @@
   flex-wrap: wrap;
 }
 .brand {
-  display: inline-flex;
+  --brand-mark-size: 2.125rem;
+  display: inline-grid;
+  grid-template-columns: var(--brand-mark-size) minmax(0, max-content);
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
@@ -42,18 +44,12 @@
   font-size: 1.25rem;
   line-height: 1.2;
 }
-.brand img {
-  width: 2rem;
-  height: 2rem;
-  object-fit: contain;
-  flex-shrink: 0;
-}
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  flex-shrink: 0;
+  justify-self: center;
+  width: var(--brand-mark-size);
+  height: var(--brand-mark-size);
   border-radius: 0.6875rem;
   background: color-mix(in srgb, var(--color-accent) 13%, var(--color-panel));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%);
@@ -62,6 +58,17 @@
 .brand-mark img {
   width: 1.875rem;
   height: 1.875rem;
+  object-fit: contain;
+}
+/* The color sits behind the painted image, including for non-square logos. */
+.brand-mark-custom,
+.brand-mark-custom img {
+  width: auto;
+  height: auto;
+}
+.brand-mark-custom img {
+  max-width: var(--brand-mark-size);
+  max-height: var(--brand-mark-size);
 }
 :root[data-scrolled="true"] .brand-mark {
   background: color-mix(in srgb, var(--color-accent) 18%, var(--color-panel));
@@ -114,6 +121,9 @@
   cursor: pointer;
   list-style: none;
   background: var(--color-accent-soft);
+}
+:root[data-color-scheme="light"] .site-navigation .menu-disclosure > summary {
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 8%, transparent);
 }
 .menu-tree .menu-disclosure > summary {
   border-radius: 999px;
@@ -216,11 +226,9 @@
   object-fit: cover;
   flex-shrink: 0;
 }
-[data-account-avatar][data-default="true"] {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 0;
-  object-fit: contain;
+.icon-button [data-account-default] > .default-avatar {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
 }
 .account-menu .menu-popover {
   left: auto;
@@ -460,6 +468,9 @@
 .login-dialog.is-closing::backdrop {
   animation: auth-fade 180ms ease-in reverse forwards;
 }
+.auth-grip {
+  display: none;
+}
 .auth-card {
   max-height: var(--auth-limit);
   overflow-y: auto;
@@ -546,9 +557,6 @@
   inset: 0;
   visibility: hidden;
 }
-.auth-body.is-switching.is-ready iframe {
-  animation: auth-form-in 140ms ease-out;
-}
 .auth-back {
   display: block;
   margin: 18px auto 0;
@@ -588,11 +596,6 @@ html:has(.login-dialog[open]) {
     opacity: 1;
   }
 }
-@keyframes auth-form-in {
-  from {
-    opacity: 0.88;
-  }
-}
 @keyframes auth-spin {
   to {
     transform: rotate(1turn);
@@ -601,28 +604,32 @@ html:has(.login-dialog[open]) {
 @media (max-width: 600px) {
   .login-dialog {
     --auth-limit: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    --auth-grip-height: 24px;
     width: 100%;
     margin: auto 0 0;
     border-radius: 24px 24px 0 0;
-    transform: translateY(var(--auth-pull, 0px));
     transition: transform 180ms ease-out;
   }
   .auth-card {
     padding: 0 22px max(22px, env(safe-area-inset-bottom));
   }
-  .auth-sheet-heading {
-    position: relative;
-    padding-top: 24px;
+  .login-dialog.has-page .auth-card {
+    max-height: calc(var(--auth-limit) - var(--auth-grip-height));
+  }
+  .login-dialog.has-page .auth-grip {
+    display: grid;
+    place-items: start center;
+    height: var(--auth-grip-height);
+    padding-top: 8px;
+  }
+  :is(.auth-grip, .auth-sheet-heading) {
     cursor: grab;
+    touch-action: pan-x;
     touch-action: pan-x pinch-zoom;
     user-select: none;
   }
-  .auth-sheet-heading::before {
+  .auth-grip::before {
     content: "";
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    translate: -50% 0;
     width: 36px;
     height: 4px;
     border-radius: 4px;
@@ -630,9 +637,10 @@ html:has(.login-dialog[open]) {
     opacity: 0.45;
   }
   .login-dialog[data-dragging] {
+    transform: translateY(var(--auth-pull, 0px));
     transition: none;
   }
-  .login-dialog[data-dragging] .auth-sheet-heading {
+  .login-dialog[data-dragging] :is(.auth-grip, .auth-sheet-heading) {
     cursor: grabbing;
   }
   .login-dialog.has-page {
@@ -655,8 +663,7 @@ html:has(.login-dialog[open]) {
   .login-dialog::backdrop,
   .login-dialog:not(.has-page) .auth-close,
   .login-dialog:has(.auth-body[aria-busy="true"]) .auth-close::after,
-  .auth-body:not(.is-ready)[aria-busy]::before,
-  .auth-body.is-switching.is-ready iframe {
+  .auth-body:not(.is-ready)[aria-busy]::before {
     animation: none;
     transition: none;
   }
@@ -665,8 +672,7 @@ html:has(.login-dialog[open]) {
 :root[data-motion="reduced"] .login-dialog::backdrop,
 :root[data-motion="reduced"] .login-dialog:not(.has-page) .auth-close,
 :root[data-motion="reduced"] .login-dialog:has(.auth-body[aria-busy="true"]) .auth-close::after,
-:root[data-motion="reduced"] .auth-body:not(.is-ready)[aria-busy]::before,
-:root[data-motion="reduced"] .auth-body.is-switching.is-ready iframe {
+:root[data-motion="reduced"] .auth-body:not(.is-ready)[aria-busy]::before {
   animation: none;
   transition: none;
 }

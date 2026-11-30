@@ -22,6 +22,7 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
           reducedMotion,
           playSound,
           revealActiveHeading,
+          showAllHeadings,
         )
       : null;
   function afterClose(action: () => void) {
@@ -34,7 +35,10 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
       target.scrollIntoView({
-        behavior: reducedMotion.matches ? "instant" : "smooth",
+        behavior:
+          reducedMotion.matches || document.documentElement.dataset.motion === "reduced"
+            ? "instant"
+            : "smooth",
         block: "start",
       });
     });
@@ -53,17 +57,43 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
     parent?: number;
     children?: HTMLOListElement;
     toggle?: HTMLButtonElement;
+    expanded?: boolean;
   }[] = [];
   const toggleTemplate = document.querySelector<HTMLTemplateElement>("[data-toc-toggle]");
-  function setExpanded(index: number, expanded: boolean) {
-    const entry = entries[index];
+  let allHeadings = false;
+  function renderGroup(entry: (typeof entries)[number], index: number) {
     if (!entry.children || !entry.toggle) return;
+    const expanded = allHeadings || Boolean(entry.expanded);
     entry.children.hidden = !desktopToc.matches && !expanded;
+    entry.toggle.hidden = allHeadings;
     entry.toggle.setAttribute("aria-expanded", String(expanded));
     const label = expanded
       ? toggleTemplate?.dataset.collapseLabel
       : toggleTemplate?.dataset.expandLabel;
     entry.toggle.setAttribute("aria-label", `${label ?? ""}: ${headings[index].textContent}`);
+  }
+  function setExpanded(index: number, expanded: boolean) {
+    const entry = entries[index];
+    entry.expanded = expanded;
+    renderGroup(entry, index);
+  }
+  function showAllHeadings(show: boolean) {
+    const focused = document.activeElement;
+    allHeadings = show;
+    entries.forEach(renderGroup);
+    if (show) {
+      const index = entries.findIndex((entry) => entry.toggle === focused);
+      tocLinks[index]?.focus({ preventScroll: true });
+    } else {
+      let hidden = focused?.closest(".toc-children[hidden]");
+      if (!hidden) return;
+      let ancestor = hidden.parentElement?.closest(".toc-children[hidden]");
+      while (ancestor) {
+        hidden = ancestor;
+        ancestor = hidden.parentElement?.closest(".toc-children[hidden]");
+      }
+      hidden.previousElementSibling?.querySelector("a")?.focus({ preventScroll: true });
+    }
   }
   if (tocList) {
     const empty = document.querySelector<HTMLElement>("[data-toc-empty]");
@@ -93,7 +123,10 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
       link.href = `#${encodeURIComponent(heading.id)}`;
       link.textContent = heading.textContent;
       link.addEventListener("click", (event) => {
-        followAnchor(event, link.hash, () => focusDestination(heading));
+        followAnchor(event, link.hash, () => {
+          heading.dataset.tocDestination = "";
+          focusDestination(heading);
+        });
       });
       row.append(link);
       item.append(row);
@@ -125,9 +158,7 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
     });
   }
   desktopToc.addEventListener("change", () => {
-    entries.forEach((entry, index) =>
-      setExpanded(index, entry.toggle?.getAttribute("aria-expanded") === "true"),
-    );
+    entries.forEach(renderGroup);
     revealActiveHeading();
   });
   document.querySelectorAll<HTMLAnchorElement>("[data-comment-jump]").forEach((link) =>

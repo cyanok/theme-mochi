@@ -7,6 +7,7 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
 import { highlightCode } from "../src/assets/js/code-highlight.ts";
+import { soundConfirmation } from "../src/assets/js/sound.ts";
 import { showToast } from "../src/assets/js/toast.ts";
 import { mountToasts } from "./helpers/toast-fixture.mjs";
 
@@ -18,6 +19,7 @@ const sourceCode = stripTypeScriptTypes(
 function initCodeBlocks(root, loadHighlight = async () => ({ highlightCode })) {
   vm.runInNewContext(sourceCode + ";initCodeBlocks(root, loadHighlight);", {
     loadHighlight,
+    soundConfirmation,
     showToast,
     root,
   });
