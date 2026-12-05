@@ -5,17 +5,23 @@
   <header class="page-header grid-background">
     <div class="content-container">
       <h1 th:text="#{archives.title}"></h1>
-      <p th:text="#{collection.count(${archives.total})}"></p>
+      <p data-reading-result-summary th:text="#{collection.count(${archives.total})}"></p>
     </div>
   </header>
-  <div class="content-container">
+  <div class="content-container" data-reading-list="archives">
     <p
       class="empty-state"
       th:if="${#lists.isEmpty(archives.items)}"
       th:text="#{collection.empty}"
     ></p>
     <section class="archive-year" th:each="archive : ${archives.items}">
-      <h2><a th:href="@{/archives/{year}(year=${archive.year})}" th:text="${archive.year}"></a></h2>
+      <h2>
+        <a
+          data-reading-period
+          th:href="@{|${site.routes.archivesUri}/${archive.year}|}"
+          th:text="${archive.year}"
+        ></a>
+      </h2>
       <div class="archive-months">
         <section
           class="archive-month"
@@ -24,7 +30,8 @@
         >
           <h3>
             <a
-              th:href="@{/archives/{year}/{month}(year=${archive.year},month=${monthNumber})}"
+              data-reading-period
+              th:href="@{|${site.routes.archivesUri}/${archive.year}/${monthNumber}|}"
               th:text="#{archives.month(${monthNumber})}"
             ></a>
           </h3>
@@ -34,7 +41,11 @@
                 th:datetime="${entry.spec.publishTime}"
                 th:text="${#temporals.format(entry.spec.publishTime, 'MM-dd')}"
               ></time>
-              <a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a>
+              <a
+                data-reading-link
+                th:href="@{${entry.status.permalink}}"
+                th:text="${entry.spec.title}"
+              ></a>
             </li>
           </ul>
         </section>

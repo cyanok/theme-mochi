@@ -5,11 +5,18 @@
     ><section class="panel category-panel" th:if="${not #lists.isEmpty(categories)}">
       <div class="panel-heading">
         <h2 th:text="#{reading.categories}"></h2>
-        <a th:href="@{/categories}" th:text="#{taxonomy.all}"></a>
+        <a
+          data-reading-entry="sidebar-categories"
+          th:href="@{${site.routes.categoriesUri}}"
+          th:text="#{taxonomy.all}"
+        ></a>
       </div>
       <ul class="category-list">
         <li th:each="category, iter : ${categories}" th:if="${iter.index < 5}">
-          <a th:href="@{${category.status.permalink}}" th:title="${category.spec.displayName}"
+          <a
+            data-reading-entry="sidebar-category"
+            th:href="@{${category.status.permalink}}"
+            th:title="${category.spec.displayName}"
             ><span th:text="${category.spec.displayName}"></span
             ><span
               class="category-count"
@@ -25,11 +32,16 @@
     ><section class="panel tag-panel" th:if="${not #lists.isEmpty(tags)}">
       <div class="panel-heading">
         <h2 th:text="#{reading.tags}"></h2>
-        <a th:href="@{/tags}" th:text="#{taxonomy.all}"></a>
+        <a
+          data-reading-entry="sidebar-tags"
+          th:href="@{${site.routes.tagsUri}}"
+          th:text="#{taxonomy.all}"
+        ></a>
       </div>
       <ul class="tag-cloud" id="home-tags" data-tag-cloud>
         <li th:each="tag : ${tags}">
           <a
+            data-reading-entry="sidebar-tag"
             th:href="@{${tag.status.permalink}}"
             th:title="${tag.spec.displayName}"
             th:text="${tag.spec.displayName}"

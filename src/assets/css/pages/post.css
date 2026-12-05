@@ -73,8 +73,10 @@
   background: var(--color-bg);
   transition: border-color var(--motion-fast);
 }
-a.neighbor:hover {
-  border-color: var(--color-accent);
+@media (hover: hover) {
+  a.neighbor:hover:not([data-reading-return-focus]) {
+    border-color: var(--color-accent);
+  }
 }
 .neighbor span {
   color: var(--color-faint);

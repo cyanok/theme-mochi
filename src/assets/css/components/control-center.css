@@ -1,5 +1,5 @@
 /* Shared navigation and the event timeline. All surfaces follow Mochi's active palette. */
-.mc-ready #mc-open[aria-expanded="true"] {
+#mc-open[aria-expanded="true"] {
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
@@ -441,7 +441,7 @@
   display: none;
 }
 @media (hover: hover) {
-  .mc-ready #mc-open:hover {
+  #mc-open:hover {
     color: var(--color-accent);
     background: var(--color-accent-soft);
   }
@@ -468,9 +468,6 @@
 }
 
 @media (width < 768px) {
-  .mc-ready .nav-actions > [data-scheme-toggle] {
-    display: none;
-  }
   #mc-center .mc-account {
     display: inline-flex;
     min-height: 44px;

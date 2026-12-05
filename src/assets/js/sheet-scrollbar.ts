@@ -1,5 +1,5 @@
 /** A persistent scroll position for browsers that fade native overlay scrollbars. */
-export function mountSheetScrollbar(scroller: HTMLElement) {
+export function mountSheetScrollbar(scroller: HTMLElement, signal?: AbortSignal) {
   const track = scroller.ownerDocument.createElement("span");
   track.className = "sheet-scrollbar";
   track.setAttribute("aria-hidden", "true");
@@ -18,11 +18,21 @@ export function mountSheetScrollbar(scroller: HTMLElement) {
   }
 
   scroller.addEventListener("scroll", update, { passive: true });
-  new ResizeObserver(update).observe(scroller);
-  new MutationObserver(update).observe(scroller, {
+  const size = new ResizeObserver(update);
+  size.observe(scroller);
+  const content = new MutationObserver(update);
+  content.observe(scroller, {
     childList: true,
     subtree: true,
     attributes: true,
     attributeFilter: ["hidden"],
   });
+  signal?.addEventListener(
+    "abort",
+    () => {
+      size.disconnect();
+      content.disconnect();
+    },
+    { once: true },
+  );
 }

@@ -1,5 +1,11 @@
 /** Only range and an optional reading anchor belong to this history entry, never content. */
-export function browseProgress(key: string, scope: string, list: HTMLElement, attribute: string) {
+export function browseProgress(
+  key: string,
+  scope: string,
+  list: HTMLElement,
+  attribute: string,
+  fallback?: HTMLElement,
+) {
   const entryUrl = location.pathname + location.search;
   const saved = history.state?.[key];
   const valid = saved?.scope === scope && Number.isSafeInteger(saved.depth) && saved.depth > 0;
@@ -10,8 +16,15 @@ export function browseProgress(key: string, scope: string, list: HTMLElement, at
       : undefined;
   let restoring = valid;
   let positioning = valid && Boolean(anchor) && !location.hash;
+  let keepFallbackInView = false;
   let disposed = false;
-  const entries = () => [...list.querySelectorAll<HTMLElement>(`[${attribute}]`)];
+  const entries = () => {
+    const items = [...list.querySelectorAll<HTMLElement>(`[${attribute}]`)];
+    if (fallback) items.push(fallback);
+    return items;
+  };
+  const idOf = (node: HTMLElement) =>
+    node === fallback ? `#${node.id}` : node.getAttribute(attribute)!;
   function write() {
     if (disposed || location.pathname + location.search !== entryUrl) return;
     const state = history.state;
@@ -27,22 +40,35 @@ export function browseProgress(key: string, scope: string, list: HTMLElement, at
       const rect = node.getBoundingClientRect();
       return rect.bottom > top && rect.top < innerHeight;
     });
-    anchor = item
-      ? { id: item.getAttribute(attribute)!, offset: item.getBoundingClientRect().top }
-      : undefined;
+    anchor = item ? { id: idOf(item), offset: item.getBoundingClientRect().top } : undefined;
     write();
   }
   // Native restoration is left alone; at most one final correction follows asynchronous append.
   // Any deliberate interaction wins over that correction, including dragging the scrollbar.
   const interact = () => {
     positioning = false;
+    keepFallbackInView = false;
   };
+  const onFallbackJump = () => {
+    // An explicit jump takes precedence over the previous reading anchor.
+    positioning = false;
+    keepFallbackInView = true;
+  };
+  fallback?.addEventListener("mochi:reading-anchor", onFallbackJump);
   for (const event of ["wheel", "touchstart", "pointerdown", "keydown"])
     window.addEventListener(event, interact, { passive: true });
   window.addEventListener("scroll", remember, { passive: true });
   window.addEventListener("pagehide", remember);
   return {
     target: depth,
+    keepFallbackPosition(update: () => void) {
+      const target = keepFallbackInView ? fallback : undefined;
+      const top = target?.getBoundingClientRect().top;
+      update();
+      if (!target || top === undefined) return;
+      const shift = target.getBoundingClientRect().top - top;
+      if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+    },
     save(value: number) {
       depth = value;
       write();
@@ -55,7 +81,7 @@ export function browseProgress(key: string, scope: string, list: HTMLElement, at
         );
       if (disposed) return;
       if (positioning && anchor) {
-        const item = entries().find((node) => node.getAttribute(attribute) === anchor!.id);
+        const item = entries().find((node) => idOf(node) === anchor!.id);
         if (item)
           window.scrollBy({
             top: item.getBoundingClientRect().top - anchor.offset,
@@ -75,6 +101,7 @@ export function browseProgress(key: string, scope: string, list: HTMLElement, at
     dispose() {
       remember();
       disposed = true;
+      fallback?.removeEventListener("mochi:reading-anchor", onFallbackJump);
       for (const event of ["wheel", "touchstart", "pointerdown", "keydown"])
         window.removeEventListener(event, interact);
       window.removeEventListener("scroll", remember);

@@ -28,8 +28,16 @@
     th:text="#{charts.loading}"
   ></p>
   <button class="button" data-writing-retry type="button" hidden th:text="#{charts.retry}"></button>
-  <div class="writing-content" data-writing-content hidden>
-    <div class="writing-grid" data-writing-grid></div>
+  <div class="writing-content enhanced-only" data-writing-content aria-hidden="true">
+    <div class="writing-grid" data-writing-grid>
+      <div class="writing-month" th:each="month : ${#numbers.sequence(1, 12)}">
+        <span>&nbsp;</span>
+        <i class="writing-cell"></i>
+        <i class="writing-cell"></i>
+        <i class="writing-cell"></i>
+        <i class="writing-cell"></i>
+      </div>
+    </div>
     <div class="writing-legend">
       <span th:text="#{writing.grouping}"></span
       ><span class="writing-scale"
@@ -40,15 +48,15 @@
     <dl class="writing-totals" data-count-group="3">
       <div>
         <dt th:text="#{writing.posts}"></dt>
-        <dd data-writing-total></dd>
+        <dd data-writing-total>–</dd>
       </div>
       <div>
         <dt th:text="#{writing.visits}"></dt>
-        <dd data-writing-visits></dd>
+        <dd data-writing-visits>–</dd>
       </div>
       <div>
         <dt th:text="#{writing.days}"></dt>
-        <dd data-writing-days></dd>
+        <dd data-writing-days>–</dd>
       </div>
       <include src="count-up.html" />
     </dl>

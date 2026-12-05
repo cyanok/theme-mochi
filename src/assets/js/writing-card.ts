@@ -1,11 +1,23 @@
 import {
   calendarDate,
+  createStatisticsLoader,
   writingMonths,
   type PostStatistics,
   type WritingPost,
 } from "./post-statistics";
 
-export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise<PostStatistics>) {
+export function mountWritingCard(root: HTMLElement, signal: AbortSignal) {
+  const statistics = createStatisticsLoader(root.dataset.today!);
+  initWritingCard(root, statistics.load, signal);
+  signal.addEventListener("abort", statistics.cancel, { once: true });
+  window.addEventListener("pagehide", statistics.cancel, { signal });
+}
+
+export function initWritingCard(
+  root: HTMLElement,
+  loadStatistics: () => Promise<PostStatistics>,
+  signal?: AbortSignal,
+) {
   const grid = root.querySelector<HTMLElement>("[data-writing-grid]")!;
   const content = root.querySelector<HTMLElement>("[data-writing-content]")!;
   const status = root.querySelector<HTMLElement>("[data-writing-status]")!;
@@ -28,6 +40,7 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   let pending = false;
   let resumeAfterLoad = false;
+  let positionedScrollY = 0;
 
   function clearTimers() {
     clearTimeout(expandTimer);
@@ -64,6 +77,7 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
     element.style.left = `${Math.max(12, Math.min(width - box.width - 12, anchor.left + anchor.width / 2 - box.width / 2))}px`;
     const above = anchor.top - box.height - 8;
     element.style.top = `${Math.max(12, Math.min(height - box.height - 12, above >= 12 ? above : anchor.bottom + 8))}px`;
+    positionedScrollY = window.scrollY;
   }
 
   function summary(button: HTMLButtonElement, label: string) {
@@ -97,7 +111,11 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
       const link = document.createElement("a");
       const url = new URL(post.href, location.href);
       // Titles are text, and only web permalinks become navigable links.
-      if (post.href && ["http:", "https:"].includes(url.protocol)) link.href = url.href;
+      if (post.href && ["http:", "https:"].includes(url.protocol)) {
+        link.href = url.href;
+        link.dataset.readingEntry = "home-writing";
+        link.dataset.writingPeriod = button.dataset.writingPeriod;
+      }
       link.textContent = post.title;
       const date = document.createElement("time");
       date.dateTime = post.date;
@@ -135,6 +153,11 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
   }
 
   function render(data: PostStatistics) {
+    // Keep a restored post at its current offset if the localized totals change height.
+    const entry = document.querySelector<HTMLElement>(
+      ".home-writing-entry[data-reading-return-focus]:focus",
+    );
+    const before = entry?.getBoundingClientRect();
     const months = writingMonths(today);
     const buttons: HTMLButtonElement[] = [];
     grid.replaceChildren();
@@ -153,6 +176,7 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
         const button = document.createElement("button");
         button.type = "button";
         button.className = "writing-cell";
+        button.dataset.writingPeriod = block.start;
         button.dataset.level = String(Math.min(posts.length, 4));
         button.setAttribute("aria-label", text);
         button.setAttribute("aria-haspopup", "dialog");
@@ -172,7 +196,8 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
           buttons.forEach((cell) => {
             cell.tabIndex = cell === button ? 0 : -1;
           });
-          if (!suppressFocus) summary(button, text);
+          if (!suppressFocus && !button.hasAttribute("data-reading-return-focus"))
+            summary(button, text);
         });
         button.addEventListener("click", () => details(button, period, posts, true));
         button.addEventListener("keydown", (event) => {
@@ -216,7 +241,12 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
     }
     status.textContent = message("summary").replace("%count%", number.format(data.writing.length));
     root.querySelector(".writing-help")!.setAttribute("title", `${months[0].month}-01 — ${today}`);
-    content.hidden = false;
+    content.removeAttribute("aria-hidden");
+    if (entry && before && before.bottom > 0 && before.top < innerHeight) {
+      const shift = entry.getBoundingClientRect().top - before.top;
+      if (shift) window.scrollBy({ top: shift, behavior: "instant" });
+    }
+    root.dispatchEvent(new Event("mochi:writing-ready"));
   }
 
   async function load() {
@@ -226,14 +256,18 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
     root.setAttribute("aria-busy", "true");
     status.textContent = message("loading");
     retry.hidden = true;
+    content.hidden = false;
     try {
-      render(await loadStatistics());
+      const data = await loadStatistics();
+      if (signal?.aborted) return;
+      render(data);
       root.dataset.state = "complete";
     } catch (error) {
       const aborted = error instanceof Error && error.name === "AbortError";
       root.dataset.state = aborted ? "idle" : "error";
       status.textContent = message(aborted ? "loading" : "error");
       retry.hidden = aborted;
+      content.hidden = !aborted;
     } finally {
       pending = false;
       root.setAttribute("aria-busy", "false");
@@ -252,32 +286,55 @@ export function initWritingCard(root: HTMLElement, loadStatistics: () => Promise
   root.addEventListener("focusout", (event) => {
     if (!root.contains(event.relatedTarget as Node | null)) close();
   });
-  document.addEventListener("pointerdown", (event) => {
-    if (active && !active.contains(event.target as Node) && !panel.contains(event.target as Node))
-      close();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && active) {
-      event.preventDefault();
-      close(true);
-    }
-  });
-  window.addEventListener("resize", () => close());
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (active && !active.contains(event.target as Node) && !panel.contains(event.target as Node))
+        close();
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "Escape" && active) {
+        event.preventDefault();
+        close(true);
+      }
+    },
+    { signal },
+  );
+  window.addEventListener("resize", () => close(), { signal });
   window.addEventListener(
     "scroll",
     (event) => {
+      // A restored viewport can deliver its scroll event after the popover opens.
+      if (
+        (event.target === document || event.target === window) &&
+        window.scrollY === positionedScrollY
+      )
+        return;
       if (!(event.target instanceof Node) || !panel.contains(event.target)) close();
     },
-    { passive: true, capture: true },
+    { passive: true, capture: true, signal },
   );
-  window.addEventListener("pagehide", () => {
-    resumeAfterLoad = false;
-    close();
-  });
-  window.addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    if (pending) resumeAfterLoad = true;
-    else if (root.dataset.state === "idle") void load();
-  });
+  signal?.addEventListener("abort", () => close(), { once: true });
+  window.addEventListener(
+    "pagehide",
+    () => {
+      resumeAfterLoad = false;
+      close();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    "pageshow",
+    (event) => {
+      if (!event.persisted) return;
+      if (pending) resumeAfterLoad = true;
+      else if (root.dataset.state === "idle") void load();
+    },
+    { signal },
+  );
   void load();
 }

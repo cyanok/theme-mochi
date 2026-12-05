@@ -1,3 +1,4 @@
+import { onPageMount } from "../page-lifecycle";
 import { mountSheetScrollbar } from "../sheet-scrollbar";
 import { createSoundPlayer, isSoundMuted, setSoundMuted } from "../sound";
 import { activity, initNoteLanding, initCommentLanding } from "./activity.js";
@@ -27,17 +28,12 @@ import {
   appearanceMarkup,
 } from "./views.js";
 
-if (
-  window.top === window &&
-  q(".nav-actions [data-scheme-toggle]") &&
-  q("#mc-resources") &&
-  !q("#mc-open")
-)
-  mount();
-function mount() {
+const trigger = q(".nav-actions #mc-open[inert]");
+if (document.documentElement.classList.contains("mc-enabled") && trigger && q("#mc-resources"))
+  mount(trigger);
+function mount(trigger) {
   const root = document.documentElement;
   const nav = q(".nav-actions");
-  const schemeToggle = q("[data-scheme-toggle]", nav);
   const playSound = createSoundPlayer();
 
   function usesSheet() {
@@ -45,19 +41,6 @@ function mount() {
     const height = viewport?.scale === 1 ? viewport.height : innerHeight;
     return innerWidth < 1024 && (innerWidth < 640 || height <= 500);
   }
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.id = "mc-open";
-  trigger.className = "icon-button mc-trigger";
-  trigger.title = t("title");
-  trigger.setAttribute("aria-label", t("title"));
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-controls", "mc-center");
-  trigger.setAttribute("aria-expanded", "false");
-  trigger.innerHTML = icon("grid-2-line");
-  schemeToggle.after(trigger);
-  root.classList.add("mc-ready");
-
   const panel = document.createElement("dialog");
   panel.id = "mc-center";
   panel.setAttribute("aria-labelledby", "mc-title");
@@ -70,7 +53,7 @@ function mount() {
       <div class="mc-tabs"><div role="tablist" aria-label="${t("tabs")}">
         <button id="mc-news-tab" role="tab" data-tab="news" aria-controls="mc-body">${t("news")}</button>
         <button id="mc-trail-tab" role="tab" data-tab="trail" aria-controls="mc-body">${t("trail")}</button></div>
-        <a class="mc-utility" href="${esc(archivePath)}">${t("archives")} ${icon("right-small-line")}</a>
+        <a class="mc-utility" data-reading-entry="center-archives" href="${esc(archivePath)}">${t("archives")} ${icon("right-small-line")}</a>
         <button class="mc-utility" data-section="manage">${t("manage")} ${icon("right-line")}</button></div>
       <div class="mc-filters" role="group" aria-label="${t("filters")}">${Object.entries(
         filterNames,
@@ -661,7 +644,11 @@ function mount() {
     if (e.target.matches("[data-ui-sound]")) setSoundMuted(!e.target.checked);
   });
   addEventListener("pagehide", () => closePanel(false));
-  void initReading();
+  onPageMount((signal) => {
+    void initReading(signal);
+    initCommentLanding(signal);
+    signal.addEventListener("abort", () => closePanel(false), { once: true });
+  });
   initNoteLanding();
-  initCommentLanding();
+  trigger.inert = false;
 }

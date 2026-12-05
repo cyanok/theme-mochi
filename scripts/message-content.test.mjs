@@ -157,7 +157,8 @@ void test("失败图片仍可用键盘打开预览、读取错误及原图入口
     document,
     HTMLImageElement: window.HTMLImageElement,
   });
-  init(root);
+  const page = new window.AbortController();
+  init(root, page.signal);
   image.focus();
   assert.equal(image.naturalWidth, 0);
   image.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
@@ -171,6 +172,11 @@ void test("失败图片仍可用键盘打开预览、读取错误及原图入口
   dialog.querySelector("button").click();
   assert.equal(dialog.open, false);
   assert.equal(document.activeElement, image);
+  assert.equal(document.documentElement.classList.contains("message-image-open"), false);
+  image.click();
+  assert.equal(dialog.open, true);
+  page.abort();
+  assert.equal(dialog.open, false);
   assert.equal(document.documentElement.classList.contains("message-image-open"), false);
   dom.window.close();
 });

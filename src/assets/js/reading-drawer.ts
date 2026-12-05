@@ -14,13 +14,15 @@ export function initReadingDrawer(
   playSound: PlaySound,
   revealCurrent: () => void,
   showAllHeadings: (show: boolean) => void,
+  signal?: AbortSignal,
 ) {
   const root = document.documentElement;
   const desktop = matchMedia("(min-width: 1024px)");
   const heading = dialog.querySelector<HTMLElement>("[data-reading-drag]")!;
   const toggle = dialog.querySelector<HTMLButtonElement>("[data-reading-expand]")!;
   const closer = dialog.querySelector<HTMLButtonElement>("[data-close-dialog]")!;
-  mountSheetScrollbar(panels);
+  mountSheetScrollbar(panels, signal);
+  signal?.addEventListener("abort", () => close(false, true), { once: true });
   let origin: { placeholder: Comment; trigger: HTMLElement } | null = null;
   let afterClosing: (() => void) | undefined;
   let sheet = false;
@@ -479,12 +481,16 @@ export function initReadingDrawer(
     if (handleFocused && !sheet) closer.focus({ preventScroll: true });
     revealCurrent();
   }
-  desktop.addEventListener("change", resize);
-  window.addEventListener("resize", resize);
-  window.visualViewport?.addEventListener("resize", resize);
-  reducedMotion.addEventListener("change", () => {
-    if (origin && reducedMotion.matches) resize();
-  });
+  desktop.addEventListener("change", resize, { signal });
+  window.addEventListener("resize", resize, { signal });
+  window.visualViewport?.addEventListener("resize", resize, { signal });
+  reducedMotion.addEventListener(
+    "change",
+    () => {
+      if (origin && reducedMotion.matches) resize();
+    },
+    { signal },
+  );
   document
     .querySelectorAll<HTMLElement>("[data-open-reading]")
     .forEach((button) => button.addEventListener("click", () => open(button)));

@@ -3,6 +3,7 @@
     th:if="${cursor.hasPrevious()}"
     class="neighbor"
     th:href="@{${cursor.previous.status.permalink}}"
+    data-reading-link
     rel="prev"
     ><span th:text="#{post.previous}"></span
     ><strong th:text="${cursor.previous.spec.title}"></strong
@@ -14,6 +15,7 @@
     th:if="${cursor.hasNext()}"
     class="neighbor neighbor-next"
     th:href="@{${cursor.next.status.permalink}}"
+    data-reading-link
     rel="next"
     ><span th:text="#{post.next}"></span><strong th:text="${cursor.next.spec.title}"></strong
   ></a>

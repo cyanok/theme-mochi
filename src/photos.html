@@ -1,7 +1,7 @@
 <include src="layout.html">
   <template name="head">
     <title th:text="|${title} - ${site.title}|"></title>
-    <script type="module" src="/assets/js/photos.ts"></script>
+    <link rel="stylesheet" href="/assets/css/pages/photos.css" />
   </template>
   <section class="photos-page">
     <header class="page-header grid-background">
@@ -13,6 +13,8 @@
     <div
       class="content-container plugin-page-body"
       data-photo-gallery
+      th:data-reading-gallery="${pluginFinder.available('PluginPhotos', '>=2.1.2') ? 'true' : null}"
+      th:data-photo-route="@{${photoUrl.list()}}"
       th:data-photo-api="@{/apis/api.photo.halo.run/v1alpha1/photos}"
       th:data-close="#{photos.close}"
       th:data-previous="#{photos.previous}"
@@ -35,9 +37,10 @@
         ></a>
       </nav>
       <p
-        class="photo-status"
+        class="photo-status sr-only"
         data-photo-status
         role="status"
+        th:data-selected="#{photos.groupSelected('{0}')}"
         th:data-error="#{photos.switchError}"
       ></p>
       <div data-photo-results data-paged-list="photos" tabindex="-1">

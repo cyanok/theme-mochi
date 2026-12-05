@@ -1,10 +1,12 @@
 <include src="layout.html">
   <template name="head">
     <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
-    <script type="module" src="/assets/js/home.ts"></script>
+    <include src="reading-tracker.html" />
+    <link rel="stylesheet" href="/assets/css/pages/home.css" />
   </template>
   <header
     class="home-hero grid-background"
+    th:data-reading-home="${singlePage.spec.visible?.toString() == 'PUBLIC' and singlePage.spec.publish == true and singlePage.spec.deleted != true and singlePage.metadata.deletionTimestamp == null and singlePage.status.phase?.toString() == 'PUBLISHED' ? singlePage.metadata.name : null}"
     th:with="home=${theme.config.home},
       authorName=${#strings.isEmpty(theme.config.blog?.author_name) ? singlePage.spec.owner : theme.config.blog.author_name},
       author=${contributorFinder.getContributor(authorName)},
@@ -37,7 +39,7 @@
             ></p>
             <div class="home-links">
               <div class="home-actions">
-                <a class="home-read" th:href="@{/}"
+                <a class="home-read" data-reading-entry="home-blog" th:href="@{/}"
                   ><span th:text="#{home.read}"></span
                   ><svg data-mingcute="arrow-right-up-circle-line"></svg
                 ></a>

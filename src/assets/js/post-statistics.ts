@@ -181,7 +181,7 @@ export function createStatisticsLoader(today: string) {
       }
       return task;
     },
-    cancel() {
+    cancel(this: void) {
       controller?.abort();
     },
   };

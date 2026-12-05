@@ -1,7 +1,7 @@
 <include src="layout.html">
   <template name="head">
     <title th:text="|${title} - ${site.title}|"></title>
-    <script type="module" src="/assets/js/moments.ts"></script>
+    <link rel="stylesheet" href="/assets/css/pages/moments.css" />
   </template>
   <section class="moments-page">
     <header class="page-header grid-background">
@@ -11,7 +11,10 @@
       </div>
     </header>
     <div class="content-container">
-      <div class="moments-feed">
+      <div
+        class="moments-feed"
+        th:data-reading-list="${pluginFinder.available('PluginMoments', '>=1.19.0') ? 'moments' : null}"
+      >
         <p
           class="empty-state"
           th:if="${#lists.isEmpty(moments.items)}"

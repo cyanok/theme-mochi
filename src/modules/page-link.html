@@ -3,7 +3,12 @@
   th:fragment="link(pageName, number, fallback, classes, content)"
   th:with="pages=${#strings.isEmpty(pageName) ? null : singlePageFinder.list(number, 100)}, target=${pages == null ? null : pages.items.^[metadata.name == #vars.pageName and spec.visible.toString() == 'PUBLIC']}"
 >
-  <a th:if="${target != null}" th:class="${classes}" th:href="@{${target.status.permalink}}"
+  <a
+    th:if="${target != null}"
+    th:class="${classes}"
+    th:href="@{${target.status.permalink}}"
+    th:data-reading-entry="${classes == 'home-about' and (#strings.isEmpty(target.spec.template) or target.spec.template == 'page.html' or target.spec.template == 'page_about.html')} ? 'home-about' : null"
+    th:attr="data-reading-home-link=${classes == 'brand' and target.spec.template == 'page_home.html' ? 'true' : null}"
     ><th:block th:replace="${content}"
   /></a>
   <th:block th:unless="${target != null}">

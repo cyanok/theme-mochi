@@ -1,7 +1,11 @@
 import { articleShareUrl, socialShareUrl } from "./share-links";
 import { soundConfirmation } from "./sound";
 
-export function initArticleShare(actions: HTMLElement, dialog: HTMLDialogElement) {
+export function initArticleShare(
+  actions: HTMLElement,
+  dialog: HTMLDialogElement,
+  signal?: AbortSignal,
+) {
   const trigger = actions.querySelector<HTMLButtonElement>("[data-open-share]")!;
   let returnFocus: HTMLElement = trigger;
   const input = dialog.querySelector<HTMLInputElement>("[data-share-url]")!;
@@ -96,9 +100,18 @@ export function initArticleShare(actions: HTMLElement, dialog: HTMLDialogElement
     document.documentElement.classList.remove("article-share-open");
     returnFocus.focus({ preventScroll: true });
   });
-  window.addEventListener("pagehide", () => {
+  const close = () => {
     if (dialog.open) dialog.close();
-  });
+  };
+  window.addEventListener("pagehide", close, { signal });
+  signal?.addEventListener(
+    "abort",
+    () => {
+      close();
+      resetCopy();
+    },
+    { once: true },
+  );
   dialog.querySelector("[data-close-share-detail]")!.addEventListener("click", () => {
     resetDetail();
     selected?.focus();

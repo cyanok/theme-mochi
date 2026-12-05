@@ -10,6 +10,7 @@
   <a href="https://cloudlark.cn">博客演示</a> ·
   <a href="https://cloudlark.cn/home">主页演示</a> ·
   <a href="docs/public/USER_GUIDE.md">使用指南</a> ·
+  <a href="https://www.halo.run/store/apps/app-sdncje0m">应用市场</a> ·
   <a href="https://github.com/cyanok/theme-mochi/issues">问题反馈</a>
 </p>
 
@@ -49,10 +50,9 @@ Mochi 为喜欢写文章、记技术笔记和分享生活的人而设计。希�
 ### 写作与阅读
 
 - **专注阅读**：文章页面提供章节目录、相邻文章导航与可调整的正文字号。顶部相邻文章导航可在单篇文章中关闭。
+- **连续浏览**：支持页面之间连续平滑切换，后退时回到之前的位置。
 - **代码高亮**：内置常用语言的代码高亮，提供复制按钮以及语言和行数信息。未标注或不支持的语言会保留原文。
 - **图片查看器**：支持预览正文、瞬间和图库中的图片，并在同一组图片之间切换。
-- **分类资料夹**：悬停或使用键盘聚焦时，可预览该分类下的最近文章。
-- **归档与导航**：通过归档、分类和标签整理内容，方便访客浏览过往文章。
 - **响应式布局**：根据屏幕尺寸调整页面排版，在桌面和手机上都能舒适浏览。
 
 ### 个性与互动
@@ -103,7 +103,7 @@ Mochi 为喜欢写文章、记技术笔记和分享生活的人而设计。希�
 Mochi 内置代码高亮和图片查看器，也可以使用社区插件：
 
 - **Shiki 代码高亮**：可以使用 Shiki 的代码外观；如果希望使用 Mochi 内置的代码高亮，请在 Shiki 设置中关闭「主题端渲染」。避免让多个高亮器同时处理同一个代码块。
-- **LightGallery 灯箱**：启用插件后，正文图片预览由 LightGallery 负责。请在插件中配置实际的文章和独立页面路径，并将区域选择器设置为 `#article-content`，不要将范围扩大到图库。即使插件的路径未匹配，主题也不会自动接管正文图片，因此请确认配置正确。图库仍使用主题自带的图片查看器。
+- **LightGallery 灯箱**：在插件中配置需要使用 LightGallery 的文章和独立页面路径，区域选择器填 `#article-content`。路径匹配的页面使用插件灯箱，其他页面和图库使用主题图片查看器。
 
 详细说明见[用户指南：正文增强插件](docs/public/USER_GUIDE.md#正文增强插件)。
 
@@ -136,8 +136,6 @@ Mochi 内置代码高亮和图片查看器，也可以使用社区插件：
 
 - [@acanyo](https://www.xhhao.com/)：[theme-joe-next](https://github.com/acanyo/theme-joe-next)
 - [@Homulilly](https://homulilly.com/)：[hexo-theme-flatpaper](https://github.com/Homulilly/hexo-theme-flatpaper)
-
-作者也记录了博客首页与独立个人主页的设计取舍。[Mochi 设计手记](https://cloudlark.cn/archives/eZZmtX6Q) · [张洪 Heo 的博客设计思考](https://blog.zhheo.com/p/30c885b3.html)
 
 ## 📛 许可协议
 

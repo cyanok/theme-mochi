@@ -3,7 +3,7 @@
 /* Keep row order and column positions before the measured masonry spans arrive. */
 .photos-page .masonry-list:not(.is-masonry) {
   display: grid;
-  grid-template-columns: repeat(var(--masonry-columns), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--masonry-columns, 1), minmax(0, 1fr));
   gap: var(--masonry-gap);
   align-items: start;
 }
@@ -33,16 +33,34 @@
   display: none;
 }
 .photos-page .plugin-filters a {
+  position: relative;
   flex: 0 0 auto;
   white-space: nowrap;
 }
-.photo-status {
+.photos-page [data-photo-gallery]:not([data-photo-leaving]) .plugin-filters a[aria-busy]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0.2rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1.5px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .photos-page .plugin-filters a[aria-busy]::after {
+    animation: photo-group-spin 800ms linear infinite;
+  }
+}
+@keyframes photo-group-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.photo-status:not(.sr-only) {
   margin: 1rem 0;
   color: var(--color-muted);
   font-size: 0.875rem;
-}
-.photo-status:empty {
-  display: none;
 }
 .photo-card[aria-busy="true"] {
   cursor: progress;

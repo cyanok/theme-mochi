@@ -9,7 +9,10 @@ export function paginationTarget(value: string, total: number, first: string, pa
   return { page, url: page === 1 ? first : pattern.replace("/page/MOCHI_PAGE", `/page/${page}`) };
 }
 
-export function initPagination(navigate = (url: string) => window.location.assign(url)) {
+export function initPagination(
+  navigate: (url: string, button: HTMLButtonElement) => void = (url) => window.location.assign(url),
+  signal?: AbortSignal,
+) {
   document.querySelectorAll<HTMLElement>("[data-page-jump]").forEach((root, index) => {
     const form = root.querySelector<HTMLFormElement>("form")!;
     const field = root.querySelector<HTMLElement>(".page-jump-field")!;
@@ -55,16 +58,58 @@ export function initPagination(navigate = (url: string) => window.location.assig
       if (event.relatedTarget instanceof Node && !form.contains(event.relatedTarget))
         setOpen(false);
     });
-    document.addEventListener("pointerdown", (event) => {
-      if (open && !root.contains(event.target as Node)) setOpen(false);
-    });
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (open && !root.contains(event.target as Node)) setOpen(false);
+      },
+      { signal },
+    );
     form.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.target === input && event.key === "Enter") {
+        event.preventDefault();
+        form.requestSubmit();
+        return;
+      }
       if (event.key !== "Escape" || !open) return;
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
       button.focus({ preventScroll: true });
     });
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          !/^[0-9]$/.test(event.key)
+        )
+          return;
+        const target = event.target;
+        if (
+          !(target instanceof HTMLElement) ||
+          target.isContentEditable ||
+          target === input ||
+          (!target.matches("body, main") && !root.contains(target))
+        )
+          return;
+        const rect = root.getBoundingClientRect();
+        if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+        event.preventDefault();
+        setOpen(true);
+        input.value = event.key;
+        clearError();
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(input.value.length, input.value.length);
+      },
+      { signal },
+    );
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (!open) {
@@ -91,7 +136,7 @@ export function initPagination(navigate = (url: string) => window.location.assig
         button.focus({ preventScroll: true });
         return;
       }
-      navigate(target.url);
+      navigate(target.url, button);
     });
     root.hidden = false;
   });

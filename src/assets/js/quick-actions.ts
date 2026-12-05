@@ -3,7 +3,12 @@ import { openSearch, searchAvailable, searchOpen } from "./search";
 import { articleShareUrl } from "./share-links";
 import { showToast } from "./toast";
 
-type QuickActions = { closeNavigation: () => void; backToTop: () => void };
+type QuickActions = {
+  closeNavigation: () => void;
+  backToTop: () => void;
+  navigateToPost: (url: string) => void;
+  openComments: (event: MouseEvent) => void;
+};
 
 export function initQuickActions(actions: QuickActions) {
   const menu = document.querySelector<HTMLElement>("[data-quick-actions]");
@@ -14,6 +19,8 @@ export function initQuickActions(actions: QuickActions) {
   const copyDialog = document.querySelector<HTMLDialogElement>("#quick-copy")!;
   let origin = document.querySelector<HTMLElement>("#main-content")!;
   let dialogOrigin = origin;
+  let openScrollX = 0;
+  let openScrollY = 0;
   let copying = false;
   let generation = 0;
   let pending: AbortController | undefined;
@@ -145,8 +152,10 @@ export function initQuickActions(actions: QuickActions) {
     const search = item("search");
     if (search) search.hidden = !searchAvailable();
     const comments = item("comments");
-    if (comments) comments.hidden = !document.querySelector("#comments .comment-body");
+    if (comments) comments.hidden = !document.querySelector(".post-page #comments .comment-body");
     item("back")!.setAttribute("aria-disabled", String(history.length <= 1));
+    openScrollX = window.scrollX;
+    openScrollY = window.scrollY;
     menu!.hidden = false;
     menu!.showPopover();
     const rect = menu!.getBoundingClientRect();
@@ -296,6 +305,14 @@ export function initQuickActions(actions: QuickActions) {
   document.addEventListener(
     "scroll",
     (event) => {
+      // The secondary click may have already scrolled its focusable ancestor.
+      // Its queued document event belongs to the viewport where the menu opened.
+      if (
+        event.target === document &&
+        window.scrollX === openScrollX &&
+        window.scrollY === openScrollY
+      )
+        return;
       if (!(event.target instanceof Node && menu.contains(event.target))) close(true);
     },
     { capture: true, passive: true },
@@ -387,7 +404,7 @@ export function initQuickActions(actions: QuickActions) {
         window.open(imageUrl, "_blank", "noopener,noreferrer");
         break;
       case "comments":
-        document.querySelector<HTMLAnchorElement>("[data-comment-jump]")?.click();
+        actions.openComments(event);
         break;
       case "help":
         openDialog(help, returnTo);
@@ -446,7 +463,7 @@ export function initQuickActions(actions: QuickActions) {
         void randomPost(menu.dataset.currentPost ?? "", location.href, request.signal)
           .then((url) => {
             if (request.signal.aborted) return;
-            if (url) location.assign(url);
+            if (url) actions.navigateToPost(url);
             else {
               close(true);
               showToast(menu.dataset.empty!, "error", menu);
@@ -467,12 +484,13 @@ export function initQuickActions(actions: QuickActions) {
       }
     }
   });
-  window.addEventListener("pagehide", () => {
+  function leavePage() {
     generation++;
     pending?.abort();
     close();
     if (help.open) help.close();
     if (copyDialog.open) copyDialog.close();
-  });
-  return { close };
+  }
+  window.addEventListener("pagehide", leavePage);
+  return { close, leavePage };
 }

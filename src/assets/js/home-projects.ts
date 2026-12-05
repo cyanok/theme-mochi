@@ -1,5 +1,5 @@
 /** Native scrolling keeps touch, trackpad and focused links usable without a carousel dependency. */
-export function initHomeProjects(root: HTMLElement) {
+export function initHomeProjects(root: HTMLElement, signal?: AbortSignal) {
   const list = root.querySelector<HTMLElement>(".home-projects-grid")!;
   const controls = root.querySelector<HTMLElement>(".home-project-controls")!;
   const previous = controls.querySelector<HTMLButtonElement>("[data-project-previous]")!;
@@ -7,7 +7,6 @@ export function initHomeProjects(root: HTMLElement) {
   const cards = [...list.querySelectorAll<HTMLElement>(".home-project-card")];
   if (!cards.length) return;
 
-  list.classList.add("is-scrollable");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const update = () => {
     const end = list.scrollWidth - list.clientWidth;
@@ -32,9 +31,14 @@ export function initHomeProjects(root: HTMLElement) {
   observer.observe(list);
   update();
   // Native navigation may restore this document from the back-forward cache.
-  window.addEventListener("pagehide", () => observer.disconnect());
-  window.addEventListener("pageshow", () => {
-    observer.observe(list);
-    update();
-  });
+  signal?.addEventListener("abort", () => observer.disconnect(), { once: true });
+  window.addEventListener("pagehide", () => observer.disconnect(), { signal });
+  window.addEventListener(
+    "pageshow",
+    () => {
+      observer.observe(list);
+      update();
+    },
+    { signal },
+  );
 }

@@ -1,14 +1,16 @@
-import "../css/pages/message.css";
 import { browseProgress } from "./browse-progress";
 import { createMessageRenderer } from "./message-content";
 import { initMessageImages } from "./message-images";
 import { MessageFeed, messagePaper, type MessagePage, type MessageRecord } from "./message-state";
+import { onPageMount } from "./page-lifecycle";
 import { initMasonry } from "./paged-list";
 
-const root = document.querySelector<HTMLElement>("[data-message-page]");
-if (root) initMessages(root);
+onPageMount((signal) => {
+  const root = document.querySelector<HTMLElement>("[data-message-page]");
+  if (root) initMessages(root, signal);
+});
 
-function initMessages(root: HTMLElement) {
+function initMessages(root: HTMLElement, signal: AbortSignal) {
   const find = <T extends Element = HTMLElement>(name: string) =>
     root.querySelector<T>(`[data-message-${name}]`)!;
   const label = (name: string) => root.dataset[name] ?? "";
@@ -51,13 +53,14 @@ function initMessages(root: HTMLElement) {
     `${location.pathname}:${subjectName}`,
     wall,
     "data-message-id",
+    comments,
   );
   let restoreTarget = progress.target;
   let restoring = false;
   let restoreRevision = 0;
 
-  initMasonry();
-  initMessageImages(root);
+  const disposeMasonry = initMasonry(root);
+  initMessageImages(root, signal);
 
   async function readPage(url: URL, signal: AbortSignal): Promise<MessagePage> {
     // Read as a visitor even when the browser is signed in as an administrator.
@@ -172,35 +175,45 @@ function initMessages(root: HTMLElement) {
     target.scrollIntoView({ block: "nearest", behavior: "auto" });
   }
 
+  function setWallStatus(text: string) {
+    progress.keepFallbackPosition(() => {
+      status.textContent = text;
+    });
+  }
+
   async function loadWall(refresh = false, manual = false) {
     if (root.dataset.pluginAvailable !== "true" || (wallFeed.loading && !refresh)) return false;
     const request = ++wallRequest;
     const previous = new Set(wallFeed.items.map((item) => item.metadata.name));
     clearTimeout(wallFeedback);
-    status.textContent = "";
+    setWallStatus("");
     wall.setAttribute("aria-busy", "true");
     retry.hidden = true;
     more.disabled = true;
     wallRetryRefresh = refresh;
     if (!wall.children.length) {
       wallFeedback = setTimeout(() => {
-        status.textContent = label("loading");
+        setWallStatus(label("loading"));
       }, 250);
     }
     try {
       const completed = await (refresh ? wallFeed.refresh() : wallFeed.load());
       if (!completed) return false;
-      renderWall();
+      progress.keepFallbackPosition(() => {
+        renderWall();
+        status.textContent = wallFeed.items.length ? "" : label("empty");
+      });
       progress.save(Math.max(restoreTarget, wallFeed.nextPage - 1));
-      status.textContent = wallFeed.items.length ? "" : label("empty");
       if (manual) focusAdded(wall, previous, status);
       return true;
     } catch (error) {
       if (request !== wallRequest || (error instanceof DOMException && error.name === "AbortError"))
         return false;
-      renderWall();
-      status.textContent = label("error");
-      retry.hidden = false;
+      progress.keepFallbackPosition(() => {
+        renderWall();
+        status.textContent = label("error");
+        retry.hidden = false;
+      });
       return false;
     } finally {
       if (request === wallRequest) {
@@ -220,14 +233,18 @@ function initMessages(root: HTMLElement) {
       if (revision !== restoreRevision) return;
       if (!wallFeed.hasNext || wallFeed.nextPage > restoreTarget) {
         restoreTarget = Math.max(1, wallFeed.nextPage - 1);
+        progress.keepFallbackPosition(() => wall.style.removeProperty("min-height"));
         void progress.finish(restoreTarget);
         break;
       }
-      status.textContent = label("restoring");
+      setWallStatus(label("restoring"));
     } while (revision === restoreRevision);
     if (revision === restoreRevision) {
       restoring = false;
-      cancelRestore.hidden = true;
+      progress.keepFallbackPosition(() => {
+        cancelRestore.hidden = true;
+        wall.style.removeProperty("min-height");
+      });
     }
   }
   function stopRestore() {
@@ -236,6 +253,7 @@ function initMessages(root: HTMLElement) {
     wallRequest++;
     wallFeed.cancel();
     clearTimeout(wallFeedback);
+    wall.style.removeProperty("min-height");
     restoreTarget = Math.max(1, wallFeed.nextPage - 1);
     progress.cancel(restoreTarget);
     cancelRestore.hidden = true;
@@ -288,6 +306,23 @@ function initMessages(root: HTMLElement) {
 
   function watchComponent() {
     if (!component || root.dataset.pluginAvailable !== "true") return;
+    const body = component.closest<HTMLElement>(".comment-body");
+    const reservedHeight = Number.parseFloat(body?.style.minHeight ?? "");
+    if (body && reservedHeight > 0) {
+      const release = () => {
+        body.style.removeProperty("min-height");
+        observer.disconnect();
+        clearTimeout(reserveTimer);
+        body.removeEventListener("click", release);
+      };
+      const observer = new ResizeObserver(() => {
+        if (component.getBoundingClientRect().height >= reservedHeight - 1) release();
+      });
+      observer.observe(component);
+      const reserveTimer = setTimeout(release, 12000);
+      body.addEventListener("click", release, { once: true, signal });
+      signal.addEventListener("abort", release, { once: true });
+    }
     const componentStatus = find("component-status");
     const reload = find<HTMLButtonElement>("component-reload");
     // Registration only hands control to the plugin; its own requests and feedback stay native.
@@ -297,38 +332,56 @@ function initMessages(root: HTMLElement) {
       componentStatus.textContent = label("componentError");
       reload.hidden = false;
     }, 12000);
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
     void customElements.whenDefined(component.localName).then(() => {
       clearTimeout(timer);
+      if (signal.aborted) return;
       comments.removeAttribute("aria-busy");
       componentStatus.textContent = "";
       reload.hidden = true;
     });
-    reload.addEventListener("click", () => location.reload());
+    reload.addEventListener("click", () => location.reload(), { signal });
   }
 
-  cancelRestore.addEventListener("click", stopRestore);
-  more.addEventListener("click", () => {
-    if (restoring) return;
-    restoreTarget = 1;
-    progress.cancel(Math.max(1, wallFeed.nextPage - 1));
-    void loadWall(false, true);
-  });
-  retry.addEventListener("click", async () => {
-    if (restoreTarget >= wallFeed.nextPage && !wallRetryRefresh && !countFeeds.size)
-      await restoreWall();
-    else await loadWall(wallRetryRefresh || countFeeds.size > 0, true);
-    await Promise.all([...countFeeds.keys()].map(refreshReplyCount));
-  });
+  cancelRestore.addEventListener("click", stopRestore, { signal });
+  more.addEventListener(
+    "click",
+    () => {
+      if (restoring) return;
+      restoreTarget = 1;
+      progress.cancel(Math.max(1, wallFeed.nextPage - 1));
+      void loadWall(false, true);
+    },
+    { signal },
+  );
+  retry.addEventListener(
+    "click",
+    async () => {
+      if (restoreTarget >= wallFeed.nextPage && !wallRetryRefresh && !countFeeds.size)
+        await restoreWall();
+      else await loadWall(wallRetryRefresh || countFeeds.size > 0, true);
+      if (!signal.aborted) await Promise.all([...countFeeds.keys()].map(refreshReplyCount));
+    },
+    { signal },
+  );
   // Native inline reply composers emit this window event without a subject/comment ID.
   // Reread public totals for the loaded wall only; never infer a count from a submitted result.
-  window.addEventListener("halo:comment-reply:created", () => {
-    for (const item of wallFeed.items) void refreshReplyCount(item.metadata.name);
-  });
-  window.addEventListener("halo:comment:created", () => {
-    if (restoring) stopRestore();
-    void loadWall(true);
-  });
-  window.addEventListener("pagehide", () => {
+  window.addEventListener(
+    "halo:comment-reply:created",
+    () => {
+      for (const item of wallFeed.items) void refreshReplyCount(item.metadata.name);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    "halo:comment:created",
+    () => {
+      if (restoring) stopRestore();
+      void loadWall(true);
+    },
+    { signal },
+  );
+  function stopRequests() {
     restoreRevision++;
     restoring = false;
     wallRequest++;
@@ -336,15 +389,31 @@ function initMessages(root: HTMLElement) {
     wallFeed.cancel();
     wall.setAttribute("aria-busy", "false");
     for (const feed of countFeeds.values()) feed.cancel();
-  });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      void loadWall(true).then(() => {
-        if (restoreTarget >= wallFeed.nextPage && wallFeed.hasNext) void restoreWall();
-      });
-      for (const name of replyTotals.keys()) void refreshReplyCount(name);
-    }
-  });
+  }
+  window.addEventListener("pagehide", stopRequests, { signal });
+  window.addEventListener(
+    "pageshow",
+    (event) => {
+      if (event.persisted) {
+        void loadWall(true).then(() => {
+          if (!signal.aborted && restoreTarget >= wallFeed.nextPage && wallFeed.hasNext)
+            void restoreWall();
+        });
+        for (const name of replyTotals.keys()) void refreshReplyCount(name);
+      }
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    "abort",
+    () => {
+      stopRequests();
+      countFeeds.clear();
+      disposeMasonry?.();
+      progress.dispose();
+    },
+    { once: true },
+  );
   // Public wall data and sanitized light-DOM content do not depend on editor registration.
   if (root.dataset.pluginAvailable === "true") void restoreWall();
   watchComponent();

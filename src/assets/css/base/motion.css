@@ -17,6 +17,34 @@
   pointer-events: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) [data-navigation-enter] {
+    animation: navigation-fade-in var(--navigation-duration, var(--motion-fast)) ease-out;
+  }
+
+  :root:not([data-motion="reduced"]) #main-content[data-navigation-enter] {
+    --navigation-duration: 160ms;
+    --navigation-start-opacity: 0.72;
+
+    & > :is(.page-header, .home-hero) h1,
+    & > :is(article, section) > .page-header h1 {
+      animation: navigation-title-in var(--navigation-duration) ease-out;
+    }
+  }
+}
+
+@keyframes navigation-fade-in {
+  from {
+    opacity: var(--navigation-start-opacity, 0.88);
+  }
+}
+
+@keyframes navigation-title-in {
+  from {
+    transform: translateY(4px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -30,9 +58,6 @@
 }
 
 /* Keep feedback for menus, loading and results; remove decorative travel. */
-:root[data-motion="reduced"] :is(.page-header h1, .page-header p, .home-identity, .post-preview) {
-  animation: none;
-}
 :root[data-motion="reduced"]
   :is(
     .post-card-cover,
@@ -46,4 +71,14 @@
 }
 :root[data-motion="reduced"] .post-card:is(:hover, :focus-within) .read-more .mingcute {
   transform: none;
+}
+
+html .swup-progress-bar {
+  height: 2px;
+  background-color: var(--color-accent);
+  pointer-events: none;
+}
+
+:root[data-motion="reduced"] .swup-progress-bar {
+  transition: none;
 }

@@ -1,5 +1,5 @@
 export function initLoginDialog(closeMenus: () => void, formStyle: string) {
-  const signedIn = ".site-header .account-menu [data-account-avatar]";
+  const signedIn = ".site-header .account-menu";
   const entries = [...document.querySelectorAll<HTMLAnchorElement>("[data-auth-entry]")];
   if (window.parent !== window) {
     if (entries.length) window.parent.postMessage("mochi:auth-return", location.origin);

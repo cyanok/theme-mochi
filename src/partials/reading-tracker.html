@@ -1,0 +1,45 @@
+<th:block th:with="resource=${post ?: singlePage}">
+  <script
+    th:if="${resource.spec.visible?.toString() == 'PUBLIC' and resource.spec.publish == true and resource.spec.deleted != true and resource.metadata.deletionTimestamp == null and resource.status.phase?.toString() == 'PUBLISHED' and (post == null or post.status.hideFromList != true)}"
+    th:data-reading-subject="${resource.metadata.name}"
+    th:data-reading-plural="${post != null ? 'posts' : 'singlepages'}"
+  >
+    (() => {
+      if (window.top !== window || document.readyState !== "loading") return;
+      const { readingSubject, readingPlural } = document.currentScript.dataset;
+      // Halo appends its async tracker at the end of head. Select manual mode before
+      // it runs so its History listener cannot attribute subsequent visits to the initial resource.
+      const observer = new MutationObserver(() => {
+        const scripts = document.head.querySelectorAll('script[src*="halo-tracker.js"]');
+        if (!scripts.length) return;
+        observer.disconnect();
+        const script = scripts[0];
+        const { group, plural, name } = script.dataset;
+        if (
+          scripts.length !== 1 ||
+          "haloTracker" in window ||
+          script.getAttribute("src") !== "/halo-tracker.js" ||
+          group !== "content.halo.run" ||
+          plural !== readingPlural ||
+          name !== readingSubject ||
+          Object.keys(script.dataset).length !== 3
+        )
+          return;
+        script.dataset.autoTrack = "false";
+        // Like Halo's automatic mode, count only once the first document has loaded.
+        window.addEventListener(
+          "load",
+          () => {
+            if (typeof window.haloTracker?.trackView !== "function") return;
+            window.haloTracker.trackView();
+            delete script.dataset.autoTrack;
+            script.mochiInitialView = true;
+          },
+          { once: true },
+        );
+      });
+      observer.observe(document.head, { childList: true });
+      document.addEventListener("DOMContentLoaded", () => observer.disconnect(), { once: true });
+    })();
+  </script>
+</th:block>

@@ -7,6 +7,7 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
 import { initImageGlow, initProse } from "../src/assets/js/prose.ts";
+import { hasLightGallery } from "../src/assets/js/reading-response.ts";
 
 await test("两种正文任务列表保留状态并禁用操作，普通表单复选框保持可用", () => {
   const { window } = new JSDOM(`
@@ -102,6 +103,7 @@ await test("正文脚注修正双前缀锚点并保留每个引用，普通片�
 const previewSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/content-images.ts", import.meta.url), "utf8"),
 )
+  .replace('import { hasLightGallery } from "./reading-response";', "")
   .replaceAll("export function", "function")
   .replace('import("./image-viewer")', "loadViewer()")
   .replace("location.assign(", "navigate(");
@@ -111,6 +113,7 @@ function previewFixture(article = false, plugin = false) {
     `<html lang="zh-CN"><main><section id="a"><img src="/a.jpg" alt="A"><a href="/b.jpg"><img src="/b.jpg" alt="B"></a><a href="/article"><img src="/linked.jpg"></a><img class="emoji" src="/emoji.png"><img title="comment-next-lottie:test" src="/lottie.png"><img src="/vector.svg"><img src="/tiny.jpg" width="24" height="24"><custom-media><img src="/plugin.jpg"></custom-media></section><section id="b"><img src="/other.jpg"></section></main></html>`,
     { url: "https://mochi.test/article", runScripts: "outside-only" },
   );
+  dom.window.hasLightGallery = hasLightGallery;
   const calls = [],
     navigations = [];
   let fail = false;
@@ -130,7 +133,12 @@ function previewFixture(article = false, plugin = false) {
   if (article) {
     const root = dom.window.document.querySelector("#a");
     root.id = "article-content";
-    root.dataset.contentPreview = String(!plugin);
+    root.dataset.contentPreview = "true";
+    if (plugin)
+      dom.window.document.head.insertAdjacentHTML(
+        "beforeend",
+        '<script src="/plugins/PluginLightGallery/assets/static/js/lightgallery.min.js"></script>',
+      );
     root.insertAdjacentHTML(
       "beforebegin",
       '<a class="post-cover-link" href="/cover.jpg" data-content-preview="true"><span class="prose-image post-cover-frame"><img src="/cover.jpg" alt="文章封面"></span></a>',
