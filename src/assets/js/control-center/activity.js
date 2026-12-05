@@ -110,20 +110,30 @@ async function wallNotes(wall) {
   }
   return [...items.values()].filter((item) => item.title);
 }
-function onRepeatedLink(prefix, locate) {
-  document.addEventListener("click", (event) => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
-    const link = event.target.closest?.("a.mc-event");
-    if (link?.href === location.href && location.hash.startsWith(prefix)) {
-      event.preventDefault();
-      locate();
-    }
-  });
+function onRepeatedLink(prefix, locate, signal) {
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link = event.target.closest?.("a.mc-event");
+      if (link?.href === location.href && location.hash.startsWith(prefix)) {
+        event.preventDefault();
+        locate();
+      }
+    },
+    { signal },
+  );
 }
-export function initCommentLanding() {
+export function initCommentLanding(signal) {
   const discussion = q("#comments");
-  if (!commentNext) return;
+  if (!commentNext || !discussion) return;
   // First bring the public comment section into view to mount the lazy widget.
   // The plugin follows its own public comment link once the list has rendered.
   const locate = () => {
@@ -138,13 +148,16 @@ export function initCommentLanding() {
     }
   };
   locate();
-  addEventListener("hashchange", locate);
+  addEventListener("hashchange", locate, { signal });
   // A second visit to the current fragment doesn't fire a browser hashchange.
   // Let Comment Next handle the same permalink again, keeping the history intact.
-  onRepeatedLink("#comment-next-comment-", () =>
-    dispatchEvent(
-      new HashChangeEvent("hashchange", { oldURL: location.href, newURL: location.href }),
-    ),
+  onRepeatedLink(
+    "#comment-next-comment-",
+    () =>
+      dispatchEvent(
+        new HashChangeEvent("hashchange", { oldURL: location.href, newURL: location.href }),
+      ),
+    signal,
   );
 }
 let cached,

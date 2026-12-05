@@ -6,14 +6,20 @@
     <div class="content-container">
       <nav class="breadcrumbs" th:aria-label="#{reading.tags}">
         <ol>
-          <li><a th:href="@{/tags}" th:text="#{reading.tags}"></a></li>
+          <li>
+            <a
+              data-reading-entry="breadcrumb"
+              th:href="@{${site.routes.tagsUri}}"
+              th:text="#{reading.tags}"
+            ></a>
+          </li>
         </ol>
       </nav>
       <h1 th:text="|#${tag.spec.displayName}|"></h1>
       <p class="collection-description" th:text="#{tag.description(${tag.spec.displayName})}"></p>
     </div>
   </header>
-  <div class="content-container">
+  <div class="content-container" th:data-reading-list="|tag:${tag.metadata.name}|">
     <p class="collection-total">
       <span class="collection-count" th:text="#{collection.count(${posts.total})}"></span>
     </p>

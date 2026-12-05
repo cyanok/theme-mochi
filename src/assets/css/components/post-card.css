@@ -23,7 +23,7 @@
 .post-card-link:focus-visible {
   outline: none;
 }
-.post-card-link:focus-visible::after {
+.post-card-link:focus-visible:not([data-reading-return-focus])::after {
   outline: 2px solid var(--color-accent-focus);
   outline-offset: -2px;
 }
@@ -257,17 +257,6 @@
   .post-card.has-cover :is(h2, .post-card-date, .post-card-excerpt, .post-card-stats) {
     width: var(--post-card-cover-text-width, 66.667%);
     padding-right: var(--post-card-cover-text-padding, 1rem);
-  }
-}
-.page-enter .post-preview:nth-child(-n + 3) {
-  animation: preview-in 350ms ease-out;
-}
-@keyframes preview-in {
-  from {
-    transform: translateY(0.625rem);
-  }
-  to {
-    transform: none;
   }
 }
 @media (min-width: 640px) {

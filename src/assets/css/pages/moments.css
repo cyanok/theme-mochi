@@ -64,7 +64,7 @@
 .moments-list > li[tabindex="-1"]:focus {
   outline: none;
 }
-.moments-list > li:target > .moment-card {
+.moments-list > li:is(:target, [data-moment-target]) > .moment-card {
   animation: moment-locate 2.8s ease-in-out;
 }
 @keyframes moment-locate {
@@ -85,11 +85,11 @@
     border-color: var(--color-border);
   }
 }
-:root[data-motion="reduced"] .moments-list > li:target > .moment-card {
+:root[data-motion="reduced"] .moments-list > li:is(:target, [data-moment-target]) > .moment-card {
   animation: moment-locate-quiet 2.8s step-end;
 }
 @media (prefers-reduced-motion: reduce) {
-  .moments-list > li:target > .moment-card {
+  .moments-list > li:is(:target, [data-moment-target]) > .moment-card {
     /* A stationary cue that clears once; exempt from the global animation reset. */
     animation: moment-locate-quiet 2.8s step-end !important;
   }

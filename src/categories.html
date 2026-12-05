@@ -8,7 +8,7 @@
       <p th:text="#{categories.description}"></p>
     </div>
   </header>
-  <div class="content-container">
+  <div class="content-container" data-reading-list>
     <p class="empty-state" th:if="${#lists.isEmpty(categories)}" th:text="#{categories.empty}"></p>
     <svg width="0" height="0" aria-hidden="true" focusable="false" class="category-folder-shapes">
       <defs>
@@ -36,7 +36,7 @@
         th:each="entry : ${categories}"
         th:with="preview=${postFinder.list({page:1,size:3,categoryName:entry.metadata.name})}"
       >
-        <a class="category-card" th:href="@{${entry.status.permalink}}">
+        <a class="category-card" data-reading-link th:href="@{${entry.status.permalink}}">
           <div
             class="category-folder"
             aria-hidden="true"

@@ -12,11 +12,13 @@
   <div class="content-container blog-layout">
     <div
       class="post-list"
+      data-reading-list="blog"
       th:classappend="${theme.config.blog?.show_mobile_card_cover == false ? 'hide-mobile-covers' : ''}"
     >
       <p class="empty-state" th:if="${#lists.isEmpty(posts.items)}" th:text="#{blog.empty}"></p>
       <article
         class="post-preview"
+        th:data-reading-card="${entry.metadata.name}"
         th:each="entry : ${posts.items}"
         th:classappend="${entry.spec.pinned ? 'is-pinned' : ''}"
       >
@@ -47,6 +49,7 @@
               <span aria-hidden="true" th:if="${showDate}">·</span>
               <a
                 class="post-card-author"
+                data-reading-entry="card-author"
                 th:href="@{${entry.owner.permalink}}"
                 th:text="${entry.owner.displayName}"
                 th:title="${entry.owner.displayName}"
@@ -65,6 +68,7 @@
                 <span aria-hidden="true" th:if="${showDate or showAuthor}">·</span>
                 <a
                   class="post-card-category"
+                  data-reading-entry="card-category"
                   th:href="@{${category.status.permalink}}"
                   th:text="${category.spec.displayName}"
                   th:title="${category.spec.displayName}"
@@ -75,6 +79,7 @@
           <h2>
             <a
               class="post-card-link"
+              data-reading-link
               th:href="@{${entry.status.permalink}}"
               th:text="${entry.spec.title}"
             ></a>

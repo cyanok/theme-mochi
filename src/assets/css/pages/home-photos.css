@@ -4,10 +4,15 @@
 .home-photos[hidden] {
   display: none;
 }
+.js .home-photos[data-photo-pending][hidden] {
+  display: block !important;
+}
 /* Keep native history restoration in range until the optional photo query settles. */
 [data-home-photos-restoring] .home-photos[hidden] {
   display: block !important;
   height: var(--restored-home-photos-height);
+}
+[data-home-photos-restoring] .home-photos[hidden]:not([data-photo-pending]) {
   visibility: hidden;
 }
 .home-photos-inner {
@@ -44,7 +49,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.625rem;
 }
-.home-photo {
+.home-photo-tile {
   position: relative;
   display: block;
   min-width: 0;
@@ -53,6 +58,8 @@
   aspect-ratio: 3 / 2;
   border-radius: var(--radius-panel);
   background: var(--color-panel);
+}
+.home-photo {
   color: white;
   cursor: zoom-in;
 }
@@ -60,7 +67,7 @@
   max-width: 42rem;
   grid-template-columns: minmax(0, 1fr);
 }
-.home-photo-grid:is([data-count="3"], [data-count="5"]) .home-photo:first-child {
+.home-photo-grid:is([data-count="3"], [data-count="5"]) .home-photo-tile:first-child {
   grid-column: 1 / -1;
 }
 .home-photo img {
@@ -141,16 +148,16 @@
     grid-template-rows: repeat(2, minmax(0, 1fr));
     aspect-ratio: 2.5 / 1;
   }
-  .home-photo-grid:is([data-count="3"], [data-count="4"], [data-count="5"]) .home-photo {
+  .home-photo-grid:is([data-count="3"], [data-count="4"], [data-count="5"]) .home-photo-tile {
     aspect-ratio: auto;
     min-height: 0;
   }
   .home-photo-grid:is([data-count="3"], [data-count="4"], [data-count="5"])
-    .home-photo:first-child {
+    .home-photo-tile:first-child {
     grid-column: span 2;
     grid-row: span 2;
   }
-  .home-photo-grid[data-count="4"] .home-photo:nth-child(2) {
+  .home-photo-grid[data-count="4"] .home-photo-tile:nth-child(2) {
     grid-row: span 2;
   }
   .home-photo:first-child .home-photo-caption {

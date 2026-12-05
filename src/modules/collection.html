@@ -2,7 +2,7 @@
   <p class="empty-state" th:if="${#lists.isEmpty(result.items)}" th:text="#{collection.empty}"></p>
   <ol class="compact-posts" th:if="${not #lists.isEmpty(result.items)}" role="list">
     <li th:each="entry, iter : ${result.items}">
-      <a class="compact-post" th:href="@{${entry.status.permalink}}">
+      <a class="compact-post" data-reading-link th:href="@{${entry.status.permalink}}">
         <span
           class="compact-number"
           aria-hidden="true"
@@ -144,6 +144,7 @@
           <input
             type="text"
             inputmode="numeric"
+            enterkeyhint="go"
             pattern="[0-9]*"
             autocomplete="off"
             th:aria-label="#{pagination.target(${result.totalPages})}"

@@ -37,6 +37,22 @@
       </th:block>
     </div>
   </div>
+  <script>
+    (() => {
+      // A native fallback can rebuild the homepage before its navigation module loads.
+      if (performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
+      let entry = history.state?.mochiReading;
+      try {
+        const key = window.navigation?.currentEntry?.key;
+        if (key)
+          entry =
+            JSON.parse(sessionStorage.getItem("mochi.reading-positions") ?? "{}")[key] ?? entry;
+      } catch {}
+      const anchor = entry?.homeEntry;
+      if (anchor?.width === innerWidth && anchor.projectLeft > 0)
+        document.getElementById("home-projects-list").scrollLeft = anchor.projectLeft;
+    })();
+  </script>
 </section>
 
 <!-- Resolve a selected public page once per card. Deleted/private selections must not
@@ -48,7 +64,7 @@
   >
     <th:block th:if="${target != null}">
       <th:block
-        th:replace="~{modules/home-projects :: card(${project}, ${target.status.permalink})}"
+        th:replace="~{modules/home-projects :: card(${project}, ${target.status.permalink}, ${#strings.isEmpty(target.spec.template) or target.spec.template == 'page.html' or target.spec.template == 'page_about.html'})}"
       />
     </th:block>
     <th:block th:if="${target == null and pages.hasNext}">
@@ -58,18 +74,28 @@
   <th:block
     th:if="${project.link_type != 'page' and not #strings.isEmpty(project.url) and project.url.matches('(?i)^https?://.+')}"
   >
-    <th:block th:replace="~{modules/home-projects :: card(${project}, ${project.url})}" />
+    <th:block th:replace="~{modules/home-projects :: card(${project}, ${project.url}, false)}" />
   </th:block>
 </th:block>
 
-<article th:fragment="card(project, href)" class="home-project-card">
-  <a class="home-project-preview" th:href="@{${href}}" tabindex="-1" aria-hidden="true">
+<article
+  th:fragment="card(project, href, reading)"
+  class="home-project-card"
+  th:data-reading-card="${reading} ? |project-${projectStat.index}| : null"
+>
+  <a
+    class="home-project-preview"
+    th:data-reading-entry="${reading} ? 'project-preview' : null"
+    th:href="@{${href}}"
+    tabindex="-1"
+    aria-hidden="true"
+  >
     <img
       th:if="${not #strings.isEmpty(project.cover)}"
       th:src="@{${project.cover}}"
       alt=""
       loading="lazy"
-      decoding="async"
+      sizes="auto, (min-width: 1100px) min(30vw, 25rem), (min-width: 640px) 46vw, 92vw"
     />
     <span class="home-project-mark" th:if="${#strings.isEmpty(project.cover)}">
       <img
@@ -107,7 +133,13 @@
         loading="lazy"
         decoding="async"
       />
-      <h3><a th:href="@{${href}}" th:text="${project.name}"></a></h3>
+      <h3>
+        <a
+          th:data-reading-entry="${reading} ? 'project-title' : null"
+          th:href="@{${href}}"
+          th:text="${project.name}"
+        ></a>
+      </h3>
     </div>
     <p
       class="home-project-description"
@@ -127,7 +159,11 @@
       ></li>
     </ul>
     <div class="home-project-actions">
-      <a class="home-project-open" th:href="@{${href}}">
+      <a
+        class="home-project-open"
+        th:data-reading-entry="${reading} ? 'project-open' : null"
+        th:href="@{${href}}"
+      >
         <span
           th:text="${#strings.isEmpty(project.link_label)} ? #{home.projectOpen} : ${project.link_label}"
         ></span>

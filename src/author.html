@@ -11,7 +11,7 @@
       </div>
     </div>
   </header>
-  <div class="content-container">
+  <div class="content-container" th:data-reading-list="|author:${author.metadata.name}|">
     <p class="collection-total">
       <span class="collection-count" th:text="#{collection.count(${posts.total})}"></span>
     </p>

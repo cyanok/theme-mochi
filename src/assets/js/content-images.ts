@@ -1,5 +1,7 @@
-/** Theme-owned light DOM only; the server excludes prose owned by LightGallery. */
-export function initContentImages(groupRoot: HTMLElement | HTMLElement[]) {
+import { hasLightGallery } from "./reading-response";
+
+/** Enhance images only in the supplied theme-owned regions. */
+export function initContentImages(groupRoot: HTMLElement | HTMLElement[], signal?: AbortSignal) {
   const roots = Array.isArray(groupRoot) ? groupRoot : [groupRoot];
   let opening = false;
   const enhanced = new Map<HTMLElement, Map<string, string | null>>();
@@ -84,7 +86,8 @@ export function initContentImages(groupRoot: HTMLElement | HTMLElement[]) {
     trigger.setAttribute("aria-busy", "true");
     try {
       const { createImageViewer, installImageThumbnails } = await import("./image-viewer");
-      if (!trigger.isConnected || document.querySelector(".pswp, dialog[open]")) return;
+      if (signal?.aborted || !trigger.isConnected || document.querySelector(".pswp, dialog[open]"))
+        return;
       const slides = group.map((item) => {
         const src = item.closest<HTMLAnchorElement>("a[href]")?.href || item.currentSrc || item.src;
         const measured = !responsive(item) && src === (item.currentSrc || item.src);
@@ -97,11 +100,11 @@ export function initContentImages(groupRoot: HTMLElement | HTMLElement[]) {
           alt: item.alt,
         };
       });
-      const viewer = createImageViewer(slides, trigger, { index: group.indexOf(image) });
+      const viewer = createImageViewer(slides, trigger, { index: group.indexOf(image) }, signal);
       if (slides.length > 1) installImageThumbnails(viewer, slides);
       viewer.init();
     } catch {
-      if (trigger.isConnected)
+      if (!signal?.aborted && trigger.isConnected)
         location.assign(
           image.closest<HTMLAnchorElement>("a[href]")?.href || image.currentSrc || image.src,
         );
@@ -146,11 +149,13 @@ export function initContentImages(groupRoot: HTMLElement | HTMLElement[]) {
 }
 
 /** Only explicitly theme-owned regions join the article group. */
-export function initArticleImages() {
+export function initArticleImages(signal: AbortSignal) {
   const roots = [
-    ...document.querySelectorAll<HTMLElement>(
-      '.post-cover-link[data-content-preview="true"], #article-content[data-content-preview="true"]',
-    ),
+    ...document.querySelectorAll<HTMLElement>('.post-cover-link[data-content-preview="true"]'),
   ];
-  if (roots.length) initContentImages(roots);
+  const prose = document.querySelector<HTMLElement>(
+    '#article-content[data-content-preview="true"]',
+  );
+  if (prose && !hasLightGallery(document)) roots.push(prose);
+  if (roots.length) initContentImages(roots, signal);
 }

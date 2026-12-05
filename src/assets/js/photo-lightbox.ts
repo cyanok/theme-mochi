@@ -1,7 +1,11 @@
 import { createImageViewer, installImageThumbnails } from "./image-viewer";
 import { loadPhotoScope, type PhotoSlide } from "./photo-data";
 
-export function openPhotoLightbox(root: HTMLElement, trigger: HTMLAnchorElement) {
+export function openPhotoLightbox(
+  root: HTMLElement,
+  trigger: HTMLAnchorElement,
+  signal?: AbortSignal,
+) {
   const cards = [...root.querySelectorAll<HTMLAnchorElement>(".photo-card")];
   const slides: PhotoSlide[] = cards.map((card) => {
     const image = card.querySelector("img")!;
@@ -20,15 +24,20 @@ export function openPhotoLightbox(root: HTMLElement, trigger: HTMLAnchorElement)
   });
   const group = new URL(location.href).searchParams.get("group") ?? "";
   const request = new AbortController();
-  const viewer = createImageViewer(slides, trigger, {
-    index: cards.indexOf(trigger),
-    counter: false,
-    closeTitle: root.dataset.close,
-    zoomTitle: root.dataset.zoom,
-    arrowPrevTitle: root.dataset.previous,
-    arrowNextTitle: root.dataset.next,
-    errorMsg: root.dataset.imageError,
-  });
+  const viewer = createImageViewer(
+    slides,
+    trigger,
+    {
+      index: cards.indexOf(trigger),
+      counter: false,
+      closeTitle: root.dataset.close,
+      zoomTitle: root.dataset.zoom,
+      arrowPrevTitle: root.dataset.previous,
+      arrowNextTitle: root.dataset.next,
+      errorMsg: root.dataset.imageError,
+    },
+    signal,
+  );
   let counter: HTMLElement;
   let loading = false;
   let complete = false;
@@ -121,6 +130,9 @@ export function openPhotoLightbox(root: HTMLElement, trigger: HTMLAnchorElement)
     });
   });
   viewer.on("close", () => request.abort());
+  const abort = () => request.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  viewer.on("destroy", () => signal?.removeEventListener("abort", abort));
   // Wait until opening has finished before replacing indexed slides.
   viewer.on("openingAnimationEnd", () => void loadAlbum());
   viewer.init();

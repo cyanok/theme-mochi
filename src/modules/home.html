@@ -19,12 +19,19 @@
     </li>
   </ul>
 </div>
-<th:block th:fragment="tool(item)">
+<th:block
+  th:fragment="tool(item)"
+  th:with="icon=${item.icon?.value}, hasIcon=${icon != null and icon matches 'data:image/svg[+]xml,[-a-zA-Z0-9_.!~*()%'' ]+'}"
+>
   <span
     class="home-tool-icon"
     aria-hidden="true"
-    th:if="${not #strings.isEmpty(item.icon?.value)}"
-    th:data-tool-icon="${item.icon.value}"
+    th:if="${hasIcon}"
+    th:style='|mask-image: url("${icon}")|'
   ></span>
-  <span class="home-tool-name" th:text="${item.name}"></span>
+  <span
+    class="home-tool-name"
+    th:classappend="${hasIcon} ? 'sr-only'"
+    th:text="${item.name}"
+  ></span>
 </th:block>

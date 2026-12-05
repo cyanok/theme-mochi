@@ -65,7 +65,7 @@
   gap: 1.25rem;
   align-items: stretch;
 }
-.home-projects-grid.is-scrollable {
+.js .home-projects-grid {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - (var(--project-columns) - 1) * 1.25rem) / var(--project-columns));
@@ -78,7 +78,7 @@
   padding: 3px;
   margin: -3px;
 }
-.home-projects-grid.is-scrollable::-webkit-scrollbar {
+.js .home-projects-grid::-webkit-scrollbar {
   display: none;
 }
 .home-project-card {
@@ -277,7 +277,7 @@
   }
 }
 @media (max-width: 639px) {
-  .home-projects-grid.is-scrollable:has(> :nth-child(2)) {
+  .js .home-projects-grid:has(> :nth-child(2)) {
     grid-auto-columns: calc(100% - 2rem);
   }
 }

@@ -29,7 +29,7 @@ function fixture({ enabled = true, fine = true, search = true, article = true } 
       <div class="comments"><p>评论</p><div class="comment-body"></div></div>
       <shiki-code>代码插件</shiki-code><div class="mermaid">图形插件</div>
       <div data-native-context>原生区域</div>
-      ${article ? '<div data-post-actions><button data-open-share>分享</button></div><a data-comment-jump href="#comments">评论入口</a><section id="comments"><div class="comment-body"></div></section>' : ""}
+      ${article ? '<article class="post-page"><div data-post-actions><button data-open-share>分享</button></div><section id="comments"><div class="comment-body"></div></section></article>' : ""}
     </main>
     <div class="plugin-content"><p>插件</p></div>
     ${enabled ? markup : ""}`,
@@ -80,7 +80,6 @@ function fixture({ enabled = true, fine = true, search = true, article = true } 
       empty: "暂无其他可浏览的文章",
       error: "暂时无法获取文章，请重试",
     });
-    if (!article) menu.querySelector('[data-quick-action="comments"]').remove();
   }
   if (search)
     window.SearchWidget = {
@@ -99,15 +98,12 @@ function fixture({ enabled = true, fine = true, search = true, article = true } 
           d.open = false;
         }),
       backToTop: () => calls.push(["top", menu.hidden]),
+      openComments: () => calls.push(["comments", menu.hidden]),
     },
   });
   query("[data-open-share]")?.addEventListener("click", () =>
     calls.push(["share", menu.hidden, document.activeElement.tagName]),
   );
-  query("[data-comment-jump]")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    calls.push(["comments", menu.hidden]);
-  });
   vm.runInContext(source + ";initQuickActions(testActions);", dom.getInternalVMContext());
   const button = (action) => query(`[data-quick-action="${action}"]`);
   const context = (selector = "h1", options = {}) => {
@@ -267,6 +263,9 @@ void test("连续打开、键盘选项、Esc／Tab、外部点击与滚动正确
   f.menu.dispatchEvent(new f.window.Event("scroll", { bubbles: false }));
   assert.equal(f.menu.hidden, false, "菜单内部滚动不关闭");
   f.document.dispatchEvent(new f.window.Event("scroll"));
+  assert.equal(f.menu.hidden, false, "打开前的滚动事件到达时，视口位置仍与打开时相同");
+  f.window.scrollY = 100;
+  f.document.dispatchEvent(new f.window.Event("scroll"));
   assert.equal(f.menu.hidden, true);
   f.open();
   f.document
@@ -331,7 +330,7 @@ void test("搜索与评论条件以及搜索／帮助的焦点衔接", () => {
   unavailable.open();
   assert.equal(unavailable.button("search").hidden, true);
   assert.equal(unavailable.button("share"), null);
-  assert.equal(unavailable.button("comments"), null);
+  assert.equal(unavailable.button("comments").hidden, true);
   unavailable.key("ArrowLeft");
   assert.equal(unavailable.document.activeElement, unavailable.button("top"));
   unavailable.window.close();

@@ -10,6 +10,7 @@
   (() => {
     const root = document.documentElement;
     root.classList.add("js");
+    if (window.top === window) root.classList.add("mc-enabled");
     const navigationType = performance.getEntriesByType("navigation")[0]?.type;
     const previous = history.state?.mochiScroll;
     root.dataset.scrolled = String(
@@ -28,8 +29,9 @@
     };
     requestAnimationFrame(updateHeader);
     window.addEventListener("scroll", updateHeader, { passive: true });
+    document.addEventListener("swup:content:scroll", updateHeader);
     if (navigationType === "navigate" && !location.hash) {
-      root.classList.add("page-enter");
+      root.classList.add("count-up-entry");
     }
     // Reserve the previous document's geometry while streamed HTML is arriving.
     // Native scroll restoration can then run before the first paint, without hiding content.
@@ -56,7 +58,7 @@
     }
     if (navigationType === "reload" && !location.hash) {
       requestAnimationFrame(() => {
-        if (scrollY === 0) root.classList.add("page-enter");
+        if (scrollY === 0) root.classList.add("count-up-entry");
       });
     }
     const defaultScheme = /*[[${theme.config.basic?.color_scheme ?: 'system'}]]*/ "system";

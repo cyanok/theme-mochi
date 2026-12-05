@@ -13,7 +13,8 @@
     "prepare": "vp config",
     "release:notes": "node scripts/release.mjs notes",
     "test:build": "node --test scripts/build.test.mjs",
-    "test:reading": "node --test scripts/core-reading.test.mjs scripts/prose.test.mjs scripts/code-blocks.test.mjs scripts/article-sharing.test.mjs scripts/toast.test.mjs scripts/quick-actions.test.mjs scripts/search.test.mjs scripts/appearance.test.mjs",
+    "test:reading-browser": "node scripts/reading-navigation.browser.mjs",
+    "test:reading": "node --test scripts/core-reading.test.mjs scripts/reading-navigation.test.mjs scripts/prose.test.mjs scripts/code-blocks.test.mjs scripts/article-sharing.test.mjs scripts/toast.test.mjs scripts/quick-actions.test.mjs scripts/search.test.mjs scripts/appearance.test.mjs",
     "test:showcase": "node --test scripts/showcase.test.mjs scripts/console-settings.test.mjs",
     "test:plugins": "node --test scripts/plugin-extensions.test.mjs scripts/message-content.test.mjs scripts/photo-gallery.test.mjs scripts/theme-feedback.test.mjs",
     "test:release": "node --test scripts/release.test.mjs",
@@ -23,10 +24,14 @@
     "verify:package": "node scripts/release.mjs package"
   },
   "dependencies": {
+    "@swup/a11y-plugin": "5.2.2",
+    "@swup/head-plugin": "2.3.1",
+    "@swup/progress-plugin": "3.2.0",
     "dompurify": "3.4.17",
     "highlight.js": "11.12.0",
     "photoswipe": "5.4.4",
-    "qrcode": "1.5.4"
+    "qrcode": "1.5.4",
+    "swup": "4.10.0"
   },
   "devDependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.0",
@@ -43,6 +48,7 @@
     "fflate": "0.8.3",
     "jsdom": "28.1.0",
     "parse5": "^8.0.1",
+    "playwright": "1.65.1",
     "typescript": "^6.0.3",
     "vite": "catalog:",
     "vite-plus": "catalog:",

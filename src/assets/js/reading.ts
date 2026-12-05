@@ -1,3 +1,4 @@
+import { clearNavigationMotion } from "./navigation-motion";
 import { initReadingDrawer } from "./reading-drawer";
 import type { PlaySound } from "./sound";
 
@@ -5,11 +6,20 @@ export function followAnchor(event: MouseEvent, hash: string, focusDestination: 
   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
     return;
   event.preventDefault();
-  history.replaceState(history.state, "", hash);
+  const entry = history.state;
+  const state =
+    entry?.source === "swup"
+      ? { ...entry, url: location.pathname + location.search + hash }
+      : entry;
+  history.replaceState(state, "", hash);
   focusDestination();
 }
 
-export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList) {
+export function initReading(
+  playSound: PlaySound,
+  reducedMotion: MediaQueryList,
+  signal?: AbortSignal,
+) {
   const readingDialog = document.querySelector<HTMLDialogElement>("#reading-dialog");
   const readingTools = document.querySelector<HTMLElement>("#reading-tools");
   const readingPanels = document.querySelector<HTMLElement>(".reading-panels");
@@ -23,6 +33,7 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
           playSound,
           revealActiveHeading,
           showAllHeadings,
+          signal,
         )
       : null;
   function afterClose(action: () => void) {
@@ -30,17 +41,13 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
     else action();
   }
   function focusDestination(target: HTMLElement) {
+    clearNavigationMotion();
     // dialog close restores the trigger first; the destination receives focus afterwards.
     afterClose(() => {
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
-      target.scrollIntoView({
-        behavior:
-          reducedMotion.matches || document.documentElement.dataset.motion === "reduced"
-            ? "instant"
-            : "smooth",
-        block: "start",
-      });
+      target.scrollIntoView({ behavior: "instant", block: "start" });
+      target.dispatchEvent(new window.Event("mochi:reading-anchor"));
     });
   }
 
@@ -157,16 +164,27 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
       tocLinks.push(link);
     });
   }
-  desktopToc.addEventListener("change", () => {
-    entries.forEach(renderGroup);
-    revealActiveHeading();
-  });
-  document.querySelectorAll<HTMLAnchorElement>("[data-comment-jump]").forEach((link) =>
-    link.addEventListener("click", (event) => {
-      const comments = document.getElementById("comments");
-      if (comments) followAnchor(event, "#comments", () => focusDestination(comments));
-    }),
+  desktopToc.addEventListener(
+    "change",
+    () => {
+      entries.forEach(renderGroup);
+      revealActiveHeading();
+    },
+    { signal },
   );
+  function openComments(event: MouseEvent) {
+    const comments = document.getElementById("comments");
+    if (comments) followAnchor(event, "#comments", () => focusDestination(comments));
+  }
+  document.querySelectorAll<HTMLAnchorElement>("[data-comment-jump]").forEach((link) => {
+    const target = document.getElementById(link.hash.slice(1));
+    if (target)
+      link.addEventListener(
+        "click",
+        (event) => followAnchor(event, link.hash, () => focusDestination(target)),
+        { signal },
+      );
+  });
   let activeHeading = -1;
   function updateScroll() {
     let next = headings.length ? 0 : -1;
@@ -203,5 +221,5 @@ export function initReading(playSound: PlaySound, reducedMotion: MediaQueryList)
     }
   }
 
-  return { updateScroll, afterClose };
+  return { updateScroll, afterClose, openComments };
 }

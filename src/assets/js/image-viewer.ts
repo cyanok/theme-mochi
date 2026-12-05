@@ -24,6 +24,7 @@ export function createImageViewer(
   slides: PreviewImage[],
   trigger: HTMLElement,
   options: Partial<PhotoSwipeOptions> = {},
+  signal?: AbortSignal,
 ) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const viewer: PhotoSwipe = new PhotoSwipe({
@@ -61,10 +62,50 @@ export function createImageViewer(
   });
   // PhotoSwipe 5.4.4 can strand opening when a concurrent zoom transition finishes later.
   // Keep zoom responsive without a second transition until the opening animation ends.
+  let leavingPage = false;
+  let closeRequested = false;
+  const openingEvents = new AbortController();
+  // PhotoSwipe ignores close() until opening ends and binds Escape only afterwards.
+  viewer.on("openingAnimationStart", () => {
+    const options = { capture: true, signal: openingEvents.signal };
+    viewer.element?.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof Element && event.target.closest(".pswp__button--close"))
+          closeRequested = true;
+      },
+      options,
+    );
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          event.key === "Escape" &&
+          !event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey
+        ) {
+          event.preventDefault();
+          closeRequested = true;
+        }
+      },
+      options,
+    );
+  });
+  const closeOnLeave = () => {
+    leavingPage = true;
+    // A departing dialog must not take focus back from the restored page.
+    viewer.options.trapFocus = false;
+    viewer.options.showHideAnimationType = "none";
+    viewer.close();
+  };
   const zoomAnimationDuration = viewer.options.zoomAnimationDuration;
   viewer.options.zoomAnimationDuration = 0;
   viewer.on("openingAnimationEnd", () => {
+    openingEvents.abort();
     viewer.options.zoomAnimationDuration = zoomAnimationDuration;
+    if (leavingPage || closeRequested) queueMicrotask(() => viewer.close());
   });
   const pending = new Map<string, HTMLImageElement>();
   // No invented aspect ratio: unknown originals get a local loading slide until that
@@ -164,20 +205,22 @@ export function createImageViewer(
     });
   });
   installWheelNavigation(viewer);
-  const close = () => viewer.close();
-  window.addEventListener("popstate", close);
-  window.addEventListener("pagehide", close);
+  window.addEventListener("popstate", closeOnLeave);
+  window.addEventListener("pagehide", closeOnLeave);
+  signal?.addEventListener("abort", closeOnLeave, { once: true });
   viewer.on("beforeOpen", () => document.documentElement.classList.add("photo-lightbox-open"));
   viewer.on("destroy", () => {
+    openingEvents.abort();
     pending.forEach((image) => {
       image.onload = image.onerror = null;
       image.removeAttribute("src");
     });
     pending.clear();
     document.documentElement.classList.remove("photo-lightbox-open");
-    window.removeEventListener("popstate", close);
-    window.removeEventListener("pagehide", close);
-    if (trigger.isConnected) trigger.focus({ preventScroll: true });
+    window.removeEventListener("popstate", closeOnLeave);
+    window.removeEventListener("pagehide", closeOnLeave);
+    signal?.removeEventListener("abort", closeOnLeave);
+    if (!leavingPage && trigger.isConnected) trigger.focus({ preventScroll: true });
   });
   return viewer;
 }

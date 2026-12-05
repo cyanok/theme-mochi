@@ -39,6 +39,7 @@
       reduced.removeEventListener("change", onReduced);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", stop);
+      document.removeEventListener("swup:content:replace", stop);
     }
     function onReduced() {
       if (reduced.matches) stop();
@@ -51,7 +52,7 @@
       frame = 0;
       // The preceding head bootstrap has now decided whether a reload is at the top.
       if (!enabled) {
-        if (!document.documentElement.classList.contains("page-enter")) return stop();
+        if (!document.documentElement.classList.contains("count-up-entry")) return stop();
         enabled = true;
         for (const group of incomplete) prepare(group);
       }
@@ -178,6 +179,7 @@
     reduced.addEventListener("change", onReduced);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", stop);
+    document.addEventListener("swup:content:replace", stop, { once: true });
     schedule();
   })();
 </script>

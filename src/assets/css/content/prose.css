@@ -168,6 +168,29 @@
 .prose :is([data-prose-footnote], .footnote-item[id], .footnote-ref > a[id]) {
   scroll-margin-top: 6rem;
 }
+.prose [data-prose-footnote]:target:focus {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+  animation: footnote-arrival 1.6s ease-out;
+}
+@keyframes footnote-arrival {
+  0%,
+  45% {
+    outline-color: var(--color-accent-focus);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+:root[data-motion="reduced"] .prose [data-prose-footnote]:focus {
+  animation-timing-function: step-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prose [data-prose-footnote]:target:focus {
+    animation: footnote-arrival 1.6s step-end !important;
+  }
+}
 .prose pre {
   --code-footer-height: 1.75rem;
   max-width: 100%;

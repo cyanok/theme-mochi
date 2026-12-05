@@ -44,7 +44,7 @@ function feedMarkup(result, filter) {
       : filter === "all"
         ? t("emptyFeed")
         : t("emptyType", filterNames[filter]);
-    return `<div class="mc-empty"><strong>${title}</strong>${failed ? `<button type="button" class="mc-retry" data-retry>${t("retry")}</button>` : ""}<a href="${esc(archivePath)}">${t("browse")} ${icon("arrow-right-line")}</a></div>`;
+    return `<div class="mc-empty"><strong>${title}</strong>${failed ? `<button type="button" class="mc-retry" data-retry>${t("retry")}</button>` : ""}<a data-reading-entry="center-archives" href="${esc(archivePath)}">${t("browse")} ${icon("arrow-right-line")}</a></div>`;
   }
   const groups = new Map();
   for (const row of rows) {
@@ -79,7 +79,7 @@ function eventRow(row) {
         ? t("noteDestination")
         : "";
   return `<li data-kind="${row.kind}">
-      <a class="mc-event" href="${esc(row.path)}" aria-label="${esc([type, row.context, countLabel, row.title].filter(Boolean).join(" · ") + " " + dest)}">
+      <a class="mc-event" ${row.kind === "post" ? 'data-reading-entry="center-post"' : ""} href="${esc(row.path)}" aria-label="${esc([type, row.context, countLabel, row.title].filter(Boolean).join(" · ") + " " + dest)}">
         <span class="mc-rail" aria-hidden="true"><i>${icon(glyph)}</i></span>
         <span class="mc-event-copy">
           <span class="mc-meta"><b>${type}</b>${row.context ? `<span class="mc-context">${esc(row.context)}</span>` : ""}${grouping}
@@ -106,7 +106,7 @@ function stored(info, reading, removable) {
     ? [progressText(reading), resume && reading.heading].filter(Boolean).join(" · ")
     : "";
   return `<div class="mc-stored">
-      <a ${resume ? `data-continue="${esc(info.id)}"` : ""} href="${esc(resume ? resumeHref(info) : info.path)}">
+      <a data-reading-entry="trail" ${resume ? `data-continue="${esc(info.id)}"` : ""} href="${esc(resume ? resumeHref(info) : info.path)}">
         <span class="mc-stored-line"><strong title="${esc(info.title)}">${esc(info.title)}</strong>
           ${removable ? "" : `<time datetime="${new Date(info.when).toISOString()}">${trailDate(info.when)}</time>`}</span>
         ${detail ? `<small title="${esc(detail)}">${esc(detail)}</small>` : ""}
@@ -119,7 +119,7 @@ function trailMarkup() {
   const byId = new Map(s.visits.map((row) => [row.id, row]));
   const percent = resume ? Math.min(99, Math.round(resume.ratio * 100)) : 0;
   const reading = resume
-    ? `<a class="mc-resume" data-continue="${esc(resume.id)}" href="${esc(resumeHref(resume))}">
+    ? `<a class="mc-resume" data-reading-entry="trail" data-continue="${esc(resume.id)}" href="${esc(resumeHref(resume))}">
       <span class="mc-resume-copy"><span class="mc-resume-meta">${icon("book-open-text-line")}${t("resume")}</span>
         <span class="mc-resume-title">${esc(resume.title)}</span>
         <span class="mc-resume-caption" title="${esc(resume.heading || "")}">${esc(resume.heading ? t("readTo", resume.heading) : t("lastPosition"))}</span></span>

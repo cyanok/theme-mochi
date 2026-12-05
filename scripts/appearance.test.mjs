@@ -147,6 +147,8 @@ function preferenceFixture(values = {}, { saved, blocked = false } = {}) {
     url: "https://mochi.test",
     runScripts: "outside-only",
   });
+  const sounds = [];
+  dom.window.createSoundPlayer = () => (name) => sounds.push(name);
   if (saved !== undefined) dom.window.localStorage.setItem("mochi.accent-preset", saved);
   if (blocked)
     Object.defineProperty(dom.window, "localStorage", {
@@ -160,7 +162,7 @@ function preferenceFixture(values = {}, { saved, blocked = false } = {}) {
       Object.hasOwn(values, key) ? JSON.stringify(values[key]) : fallback,
   );
   dom.window.eval(script);
-  return { dom, root: dom.window.document.documentElement };
+  return { dom, root: dom.window.document.documentElement, sounds };
 }
 const rgb = (hex) => [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
 function luminance(channels) {
@@ -534,6 +536,7 @@ void test("主页色板通过真实选项选择和回显，Esc回焦并支持外
   choice("forest").click();
   assert.equal(f.root.dataset.accentChoice, "forest");
   assert.equal(choice("forest").checked, true);
+  assert.deepEqual(f.sounds, ["click"]);
   assert.equal(choice("purple").checked, false);
   assert.equal(panel.hidden, false);
   choice("forest").focus();

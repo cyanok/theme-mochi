@@ -4,24 +4,33 @@
   inset-inline: 0;
   z-index: 30;
   padding-top: 0.5rem;
-  transition: padding var(--motion-fast);
 }
+/* A separate surface leaves the controls and menus outside the backdrop filter. */
 .site-header::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  transition: background var(--motion-fast);
 }
-/* A sibling background keeps the header from bounding its menus' backdrop. */
-:root[data-scrolled="true"] .site-header::before {
-  background: var(--color-header);
-  backdrop-filter: blur(12px);
-}
-:root[data-scrolled="true"] .site-header {
-  border-bottom: 1px solid var(--color-border);
-  padding-top: 0;
+@media (min-width: 768px) {
+  .site-header {
+    transition: padding var(--motion-fast);
+  }
+  .site-header::before {
+    transition: background var(--motion-fast);
+  }
+  :root[data-scrolled="true"] .site-header::before {
+    background: var(--color-header);
+    backdrop-filter: blur(12px);
+  }
+  :root[data-scrolled="true"] .site-header {
+    border-bottom: 1px solid var(--color-border);
+    padding-top: 0;
+  }
+  :root[data-scrolled="true"] .brand-mark {
+    background: color-mix(in srgb, var(--color-accent) 18%, var(--color-panel));
+  }
 }
 .nav-container {
   max-width: 88rem;
@@ -69,9 +78,6 @@
 .brand-mark-custom img {
   max-width: var(--brand-mark-size);
   max-height: var(--brand-mark-size);
-}
-:root[data-scrolled="true"] .brand-mark {
-  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-panel));
 }
 .brand-title {
   overflow: hidden;
@@ -211,22 +217,34 @@
   gap: 0.5rem;
   margin-left: auto;
 }
+:root:not(.mc-enabled) #mc-open {
+  display: none;
+}
 .account-menu > summary {
   color: var(--color-heading);
   background: var(--color-soft);
-  padding: 0.5rem;
-}
-.account-menu > summary:has([data-account-avatar]) {
   padding: 0.375rem;
 }
+.account-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.account-avatar > * {
+  grid-area: 1 / 1;
+}
 [data-account-avatar] {
-  width: 1.75rem;
-  height: 1.75rem;
+  inline-size: 100%;
+  block-size: 100%;
   border-radius: 50%;
   object-fit: cover;
-  flex-shrink: 0;
+  background: var(--color-soft);
 }
-.icon-button [data-account-default] > .default-avatar {
+.account-avatar:has([data-account-avatar]:not([hidden])) > .default-avatar {
+  visibility: hidden;
+}
+.account-avatar > .default-avatar {
   inline-size: 1.5rem;
   block-size: 1.5rem;
 }
@@ -287,6 +305,29 @@
   }
 }
 @media (width < 768px) {
+  .site-header {
+    border-bottom: 1px solid transparent;
+  }
+  /* Keep the tint even if Safari has not composited the blur surface yet. */
+  :root:is([data-header-handoff="true"], :not([data-header-handoff])[data-scrolled="true"])
+    .site-header {
+    background: var(--color-bg);
+    border-bottom-color: var(--color-border);
+  }
+  @supports ((-webkit-backdrop-filter: blur(12px)) or (backdrop-filter: blur(12px))) {
+    :root:is([data-header-handoff="true"], :not([data-header-handoff])[data-scrolled="true"])
+      .site-header {
+      background: var(--color-header);
+    }
+    :root:is([data-header-handoff="true"], :not([data-header-handoff])[data-scrolled="true"])
+      .site-header::before {
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+  }
+  .mc-enabled .nav-actions > [data-scheme-toggle] {
+    display: none;
+  }
   .nav-actions > [data-auth-entry],
   .nav-actions > .account-menu {
     display: none;

@@ -26,6 +26,12 @@
   --halo-search-widget-divider-color: var(--color-border);
   --halo-search-widget-kbd-border-color: var(--color-border);
 }
+@media (any-pointer: coarse) {
+  /* Official Comment Widget sizes its editor and guest fields at 0.875em. */
+  .comment-body > div[id] > comment-widget {
+    --halo-cw-base-font-size: max(1rem, 18.3px);
+  }
+}
 :root[data-color-scheme] :is(comment-widget, comment-next) {
   --comment-next-border-subtle-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-soft));
   --comment-next-emote-panel-bg-color: var(--color-soft);

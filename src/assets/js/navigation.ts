@@ -4,15 +4,18 @@ export function initNavigation(playSound: PlaySound) {
   const desktopNavigation = matchMedia("(min-width: 768px)");
   const hoverNavigation = matchMedia("(hover: hover) and (pointer: fine)");
   const siteNavigation = document.querySelector<HTMLElement>("#site-navigation");
-  document.querySelectorAll<HTMLAnchorElement>("#site-navigation a[href]").forEach((link) => {
-    if (
-      link.origin === location.origin &&
-      link.pathname === location.pathname &&
-      link.search === location.search &&
-      !link.hash
-    )
-      link.setAttribute("aria-current", "page");
-  });
+  function updateCurrent() {
+    document.querySelectorAll<HTMLAnchorElement>("#site-navigation a[href]").forEach((link) => {
+      if (
+        link.origin === location.origin &&
+        link.pathname === location.pathname &&
+        link.search === location.search &&
+        !link.hash
+      )
+        link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
   const menus = [...document.querySelectorAll<HTMLDetailsElement>("[data-menu]")];
   const soundsOnToggle = (menu: HTMLDetailsElement) =>
     desktopNavigation.matches &&
@@ -77,6 +80,18 @@ export function initNavigation(playSound: PlaySound) {
     menus.filter((menu) => siteNavigation?.contains(menu)).forEach((menu) => closeMenu(menu));
     if (restoreFocus) menuButton?.focus();
   }
+  siteNavigation?.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (
+      link?.origin === location.origin &&
+      !link.hasAttribute("download") &&
+      (!link.target || link.target === "_self") &&
+      !event.defaultPrevented &&
+      event.button === 0 &&
+      !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    )
+      closeNavigation();
+  });
   menuButton?.addEventListener("click", (event) => {
     if (siteNavigation?.classList.contains("is-open")) {
       closeNavigation();
@@ -139,6 +154,7 @@ export function initNavigation(playSound: PlaySound) {
   }
 
   return {
+    updateCurrent,
     handleEscape,
     closeOutsideMenus,
     closeMenus: () => {

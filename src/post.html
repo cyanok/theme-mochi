@@ -1,7 +1,7 @@
 <include src="layout.html">
   <template name="head">
     <title th:text="|${post.spec.title} - ${site.title}|">Post Title</title>
-    <script type="module" src="/assets/js/post-interactions.ts"></script>
+    <include src="reading-tracker.html" />
   </template>
 
   <article
@@ -22,6 +22,7 @@
               <a
                 th:if="${#lists.isEmpty(categoryPaths.?[contains(#vars.category.metadata.name) and get(size() - 1) != #vars.category.metadata.name])}"
                 th:href="@{${category.status.permalink}}"
+                data-reading-link
                 th:text="${category.spec.displayName}"
               ></a>
             </th:block>
@@ -37,6 +38,7 @@
     <div class="content-container post-meta" th:with="meta=${theme.config.post?.meta}">
       <a
         th:if="${meta == null or #lists.contains(meta, 'author')}"
+        data-reading-entry="post-author"
         th:href="@{${post.owner.permalink}}"
       >
         <span class="post-author-avatar" aria-hidden="true">
@@ -102,7 +104,7 @@
           <div
             id="article-content"
             class="prose"
-            th:data-content-preview="${not pluginFinder.available('PluginLightGallery')}"
+            data-content-preview="true"
             th:utext="${post.content.content}"
           ></div>
           <th:block th:replace="~{modules/post-navigation :: navigation(${cursor})}" />
@@ -113,6 +115,7 @@
                 <li th:each="tag : ${post.tags}">
                   <a
                     th:href="@{${tag.status.permalink}}"
+                    data-reading-link
                     th:text="|#${tag.spec.displayName}|"
                     th:title="${tag.spec.displayName}"
                   ></a>

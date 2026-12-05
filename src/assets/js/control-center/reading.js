@@ -1,3 +1,4 @@
+import { restorePageFocus } from "../page-lifecycle";
 import { showToast } from "../toast";
 import { icon } from "./icons.js";
 import { t } from "./labels.js";
@@ -5,9 +6,8 @@ import { q, qa, state, update, storageKey, localPath } from "./library.js";
 import { readingDelay, visibleReading } from "./reading-policy.js";
 
 const root = document.documentElement;
-export const prose = q("#article-content");
-const article = q("[data-reader-post]");
-export const postId = article?.dataset.readerPost;
+let prose;
+export let postId;
 export const sizes = { small: t("small"), standard: t("standard"), large: t("large") };
 const siteSize = root.dataset.readingSize === "comfortable" ? "large" : root.dataset.readingSize;
 export const selectedSize = () =>
@@ -68,7 +68,7 @@ export function progressText(row) {
     ? t("beginning")
     : t("percentRead", Math.min(99, Math.round(row.ratio * 100)));
 }
-export function restore(row) {
+export function restore(row, focus = true) {
   if (!prose || !row) return;
   const list = headings();
   let h = list.find(
@@ -84,10 +84,12 @@ export function restore(row) {
     behavior: "instant",
   });
   const target = h || prose;
-  target.setAttribute("tabindex", "-1");
-  target.focus({ preventScroll: true });
+  if (focus) {
+    target.setAttribute("tabindex", "-1");
+    restorePageFocus(target);
+  }
 }
-function footer(post) {
+function footer(post, signal) {
   const actions = q("[data-post-actions]");
   if (!actions) return;
   const bookmark = document.createElement("button");
@@ -116,37 +118,60 @@ function footer(post) {
   });
   actions.prepend(bookmark);
   sync();
-  document.addEventListener("mc:library", sync);
-  addEventListener("pageshow", sync);
-  addEventListener("storage", sync);
+  document.addEventListener("mc:library", sync, { signal });
+  addEventListener("pageshow", sync, { signal });
+  addEventListener("storage", sync, { signal });
 }
-export async function initReading() {
+export async function initReading(signal) {
+  prose = q("#article-content");
+  const article = q("[data-reader-post]");
+  postId = article?.dataset.readerPost;
   applySize(selectedSize(), false);
-  addEventListener("storage", (e) => {
-    if (e.key === null || e.key === storageKey) applySize(selectedSize());
-  });
+  addEventListener(
+    "storage",
+    (e) => {
+      if (e.key === null || e.key === storageKey) applySize(selectedSize());
+    },
+    { signal },
+  );
   if (!prose || !postId) return;
   const resumeOnLoad = location.hash === "#mochi-resume";
-  let moved = false;
-  const cancel = () => {
-    moved = true;
-  };
-  if (resumeOnLoad) {
-    addEventListener("wheel", cancel, { once: true, passive: true });
-    addEventListener("touchstart", cancel, { once: true, passive: true });
-  }
   const path = localPath(article.dataset.readerPath);
   if (!path) return;
   const post = { id: postId, path, title: q("h1", article).textContent.trim() };
   const dwell = readingDelay(prose.textContent);
-  footer(post);
+  footer(post, signal);
   if (resumeOnLoad) {
+    const row = state().visits.find((item) => item.id === post.id);
+    const pending = new AbortController();
+    const cancel = () => pending.abort();
+    signal.addEventListener("abort", cancel, { once: true });
+    for (const type of ["wheel", "touchstart", "pointerdown", "keydown"])
+      addEventListener(type, cancel, { passive: true, signal: pending.signal });
     await document.fonts.ready;
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    if (!moved) restore(state().visits.find((row) => row.id === post.id));
-    history.replaceState(history.state, "", location.pathname + location.search);
-    removeEventListener("wheel", cancel);
-    removeEventListener("touchstart", cancel);
+    if (signal.aborted) return;
+    if (!pending.signal.aborted && row) {
+      restore(row);
+      // Un-sized covers and inline images can move the saved paragraph after first paint.
+      // Keep the initial landing aligned until those images settle or the reader takes over.
+      const images = new Set(qa("img", article).filter((image) => !image.complete));
+      const settled = (event) => {
+        if (!images.delete(event.target)) return;
+        requestAnimationFrame(() => {
+          if (pending.signal.aborted) return;
+          restore(row, false);
+          if (!images.size) cancel();
+        });
+      };
+      if (images.size) {
+        for (const type of ["load", "error"])
+          article.addEventListener(type, settled, { capture: true, signal: pending.signal });
+      } else cancel();
+    } else cancel();
+    const url = location.pathname + location.search;
+    const entry = history.state;
+    history.replaceState(entry?.source === "swup" ? { ...entry, url } : entry, "", url);
   }
   let elapsed = 0,
     lastTick = performance.now(),
@@ -183,15 +208,27 @@ export async function initReading() {
   const resetClock = () => {
     lastTick = performance.now();
   };
-  document.addEventListener("visibilitychange", resetClock);
-  addEventListener("pageshow", resetClock);
-  setInterval(sample, 600);
-  document.addEventListener("mc:before-open", sample);
-  document.addEventListener("mc:reset-reading", () => {
-    resetClock();
-    elapsed = 0;
-    previous = "";
-    seenBody = false;
-  });
-  addEventListener("pagehide", sample);
+  document.addEventListener("visibilitychange", resetClock, { signal });
+  addEventListener("pageshow", resetClock, { signal });
+  const timer = setInterval(sample, 600);
+  signal.addEventListener(
+    "abort",
+    () => {
+      clearInterval(timer);
+      sample();
+    },
+    { once: true },
+  );
+  document.addEventListener("mc:before-open", sample, { signal });
+  document.addEventListener(
+    "mc:reset-reading",
+    () => {
+      resetClock();
+      elapsed = 0;
+      previous = "";
+      seenBody = false;
+    },
+    { signal },
+  );
+  addEventListener("pagehide", sample, { signal });
 }

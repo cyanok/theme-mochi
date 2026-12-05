@@ -8,11 +8,12 @@
       <p th:text="#{tags.description}"></p>
     </div>
   </header>
-  <div class="content-container">
+  <div class="content-container" data-reading-list>
     <p class="empty-state" th:if="${#lists.isEmpty(tags)}" th:text="#{tags.empty}"></p>
     <ul class="all-tags" role="list">
       <li th:each="entry : ${tags}">
         <a
+          data-reading-link
           th:href="@{${entry.status.permalink}}"
           th:aria-label="#{tags.label(${entry.spec.displayName},${entry.postCount})}"
         >

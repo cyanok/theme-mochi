@@ -1,6 +1,7 @@
 <include src="layout.html">
   <template name="head">
     <title th:text="|${singlePage.spec.title} - ${site.title}|">Page Title</title>
+    <include src="reading-tracker.html" />
   </template>
 
   <th:block th:replace="~{modules/single-page :: page(false)}" />

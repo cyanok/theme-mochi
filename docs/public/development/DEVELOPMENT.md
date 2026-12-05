@@ -99,9 +99,25 @@ dist/                   # 主题 ZIP 产物，禁止提交
 
 内置图片和音效使用英文小写文件名，多个单词用连字符连接，以用途命名。已进入站点设置或已发布内容的资源 URL 保留兼容，第三方许可文件沿用来源与许可证命名。
 
-CSS 的响应式、明暗和局部状态随所属组件维护，全局减少动效规则最后导入；拆分文件不提供选择器作用域。TypeScript 通过显式初始化接线，`main.ts` 统一协调滚动，`partials/head.html` 保留首屏明暗与恢复占位。博客专用的 `partials/count-up.html` 在解析阶段准备数字装饰层，沿用页面入场判定并独立响应减少动效，避免延迟模块把已显示的终值重置为0。移动抽屉迁移同一份阅读节点，不复制模板；滚动坐标由浏览器管理。行为约束见[设计规范](../design/DESIGN_SPEC.md)。
+CSS 的响应式、明暗和局部状态随所属组件维护，全局减少动效规则最后导入；拆分文件不提供选择器作用域。TypeScript 通过显式初始化接线，`main.ts` 统一协调滚动，`partials/head.html` 保留首屏明暗与恢复占位。`partials/count-up.html` 在原生首次进入和顶部刷新准备数字装饰层，并独立响应减少动效，避免延迟模块把已显示的终值重置为0。移动抽屉迁移同一份阅读节点，滚动坐标由浏览器管理。行为约束见[设计规范](../design/DESIGN_SPEC.md)。
 
 字体使用本地 Fontsource Latin 变量字体，中文回退系统字体；固定 MingCute 图标在构建时内联。资源与许可保留在 `public/assets/`，不依赖客户端字体或图标 CDN；完整来源见[第三方资源与许可](#第三方资源与许可)。
+
+### 为顶栏目的地选择导航方式
+
+先在真实 Halo 检查渲染后的菜单 href、target、页面布局和启用的插件。无目的地址的父项只展开菜单。新增阅读集合时，使用 Halo 提供的路由和模型永久链接，在集合与条目上分别标记 `data-reading-list`、`data-reading-link`。需要从顶栏进入时，将对应集合首页加入 `reading-menu.ts` 的精确匹配。直接打开目的 URL 和关闭 JavaScript 都应能使用。
+
+Swup 替换 `#main-content`。把页面初始化接入 `mountPage` 的生命周期，离开时清理监听、观察器和进行中的请求。文章评论入口取自新正文。实际展示的文章、普通单页、关于页、个人主页和留言页按访问目标与资源主体分别计入 `posts` 或 `singlepages`。历史恢复按条目区分同一 URL 的多次访问。默认在点击时获取最新 HTML。实测 Halo 2.27.3 返回的文章设置了 `Cache-Control: no-store`，且没有 ETag 或 Last-Modified。悬停或聚焦时提前获取 HTML，点击仍需要再次请求才能看到期间发布的修改。
+
+要回归跨文章的原生锚点、评论入口、复制地址和手机菜单，在隔离站开启快捷菜单，选择归档中列出的公开文章，要求有可用主题灯箱打开的正文图片、脚注、相邻文章和可用评论。安装浏览器 `pnpm exec playwright install chromium webkit` 后执行 `pnpm test:reading-browser <文章完整地址> <归档完整地址>`。可选的第三个参数为个人主页完整地址，测试文章须出现在写作日历中；该用例从日历进入文章及需整页加载的相邻文章，连续后退两次后再次打开原时段。主页展示最近瞬间时，另验证锚点、返回原入口及可用的评论和图片入口。环境变量 `MOCHI_BROWSER=webkit` 可改用 WebKit，Chromium 可用 `MOCHI_BROWSER_CHANNEL=msedge` 选择本机 Edge。
+
+历史回退使用 `node scripts/reading-history.browser.mjs <归档完整地址>` 验证。测试站的顶栏需有博客、分类、标签和留言链接。Chromium 用可进入往返缓存的浏览器配置执行。WebKit 同时记录该次返回是否重建了文档。
+
+在隔离 Halo 上配置至少两张站内作品卡片和主页「关于」入口。第二张卡片的目标页及关于页都须实际使用官方 Comment Widget 并允许匿名编辑。多个评论插件共存时，先核对实际编辑器是否来自官方组件。可用 `node scripts/single-page-navigation.browser.mjs <个人主页 URL>` 验证触屏返回、单页评论与访问计数。默认使用 WebKit；设置 `MOCHI_BROWSER=chromium` 可切换内核，`MOCHI_BROWSER_CHANNEL=msedge` 可使用本机 Edge。此回归会向隔离站发送真实访问计数。
+
+在隔离 Halo 选择官方评论组件或 Comment Next，执行 `node scripts/reading-comments.browser.mjs <official|next> <博客地址> <零评论文章地址> <已有评论文章地址> [留言地址]`。两篇文章须在博客列表中可见，允许匿名编辑。已有评论的文章及其「下一篇」各需一条可公开读取的文本评论。Next 测试还需要提供公开留言页地址，页脚须有友链入口。
+
+依赖整页脚本的插件使用普通链接。Mochi 在定位后对新主内容和页标题应用入场动效，同一列表只淡入结果。新增路由按[访客路线](INTEGRATION_CONTRACTS.md#按访客路线扩展局部切页)验证初始化、离开、后退和再次进入。图库参与同一导航会话，其分组、分页和追加保留自己的结果区生命周期。独立插件布局由插件管理。升级后按[顶栏连续往返](../testing/HALO_SMOKE_TEST.md#顶栏连续往返)复测。
 
 ## 打包与发布
 
@@ -205,6 +221,7 @@ Mochi 源码采用 [GPL-3.0](../../../LICENSE)。第三方代码、字体、图�
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | DOMPurify                          | [Apache-2.0](../../../public/assets/licenses/dompurify-Apache-2.0.txt)                                                                                           |
 | Highlight.js                       | [BSD-3-Clause](../../../public/assets/licenses/highlightjs-BSD-3-Clause.txt)                                                                                     |
+| Swup、官方插件及运行依赖           | [许可声明](../../../public/assets/licenses/swup.txt)                                                                                                             |
 | PhotoSwipe                         | [MIT](../../../public/assets/licenses/photoswipe.txt)                                                                                                            |
 | node-qrcode / dijkstrajs           | [node-qrcode MIT](../../../public/assets/licenses/qrcode.txt)、[dijkstrajs MIT](../../../public/assets/licenses/dijkstrajs.txt)                                  |
 | MingCute                           | [Apache-2.0](../../../public/assets/licenses/mingcute-Apache-2.0.txt)                                                                                            |

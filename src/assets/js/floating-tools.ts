@@ -1,3 +1,11 @@
+export function backToTopBehavior(
+  reducedMotion = matchMedia("(prefers-reduced-motion: reduce)"),
+): ScrollBehavior {
+  return reducedMotion.matches || document.documentElement.dataset.motion === "reduced"
+    ? "instant"
+    : "smooth";
+}
+
 export function initFloatingTools(
   reducedMotion: MediaQueryList,
   afterReadingClose: (action: () => void) => void,
@@ -10,7 +18,7 @@ export function initFloatingTools(
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
-      window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "instant" : "smooth" });
+      window.scrollTo({ top: 0, behavior: backToTopBehavior(reducedMotion) });
     });
   }
   document

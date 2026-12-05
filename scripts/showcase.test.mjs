@@ -15,7 +15,11 @@ import {
   writingMonths,
 } from "../src/assets/js/post-statistics.ts";
 
-async function homePhotoFixture(t, restoredHeight = 0) {
+async function homePhotoFixture(
+  t,
+  restoredHeight = 0,
+  { previousPreview, navigation = "back_forward", navigationKey, layout, restoreOnSwap } = {},
+) {
   const dom = new JSDOM(
     await readFile(new URL("../src/modules/home-photos.html", import.meta.url), "utf8"),
     { url: "https://mochi.test/home", runScripts: "outside-only" },
@@ -32,6 +36,29 @@ async function homePhotoFixture(t, restoredHeight = 0) {
   const root = w.document.querySelector("[data-home-photos]");
   root.dataset.photoTag = "主页精选 & 日常";
   root.dataset.untitled = "照片";
+  if (navigationKey) {
+    const entry = { key: navigationKey };
+    Object.defineProperty(w, "navigation", {
+      value: { currentEntry: entry, entries: () => [entry] },
+    });
+  }
+  if (previousPreview) {
+    if (navigationKey) {
+      w.sessionStorage.setItem(
+        "mochi.home-photos",
+        JSON.stringify({ [navigationKey]: previousPreview }),
+      );
+    } else {
+      w.history.replaceState({ anotherFeature: true, mochiHomePhotos: previousPreview }, "");
+    }
+  }
+  if (layout) w.sessionStorage.setItem("mochi.home-photos-layout", JSON.stringify(layout));
+  if (!restoreOnSwap) {
+    w.performance.getEntriesByType = () => [{ type: navigation }];
+    const bootstrap = root.querySelector("script");
+    Object.defineProperty(w.document, "currentScript", { value: bootstrap });
+    vm.runInContext(bootstrap.textContent, dom.getInternalVMContext());
+  }
   const calls = [];
   w.fetch = (url, options) =>
     new Promise((resolve, reject) => calls.push({ url, options, resolve, reject }));
@@ -59,7 +86,7 @@ async function homePhotoFixture(t, restoredHeight = 0) {
     .replaceAll("export ", "")
     .replace('import("./image-viewer")', "Promise.resolve(window.viewerModule)");
   vm.runInContext(
-    `${source}\ninitHomePhotos(document.querySelector('[data-home-photos]'));`,
+    `${source}\nconst photos = document.querySelector('[data-home-photos]');\n${restoreOnSwap ? `restoreHomePhotos(photos, ${navigation === "back_forward"});\n` : ""}initHomePhotos(photos);`,
     dom.getInternalVMContext(),
   );
   return {
@@ -87,6 +114,8 @@ const galleryPhoto = (id, overrides = {}) => ({
 
 void test("主页精选通过标签限量查询，文本安全渲染，预览和原图各用其地址", async (t) => {
   const f = await homePhotoFixture(t);
+  assert.equal(f.root.querySelectorAll("[data-home-photo-list] > .home-photo-tile").length, 5);
+  assert.equal(f.root.hasAttribute("data-photo-pending"), true);
   const query = f.calls[0].url;
   assert.equal(query.pathname, "/apis/api.photo.halo.run/v1alpha1/photos");
   assert.equal(query.searchParams.get("tag"), "主页精选 & 日常");
@@ -101,6 +130,7 @@ void test("主页精选通过标签限量查询，文本安全渲染，预览和
   assert.equal(f.cards().length, 5);
   assert.equal(f.calls.length, 1, "不能因 hasNext 继续读取整库");
   assert.equal(f.root.hidden, false);
+  assert.equal(f.root.hasAttribute("data-photo-pending"), false);
   assert.equal(f.cards()[0].href, "https://mochi.test/original-0.jpg");
   assert.equal(f.cards()[0].querySelector("img").src, "https://mochi.test/cover-0.jpg");
   assert.equal(f.cards()[0].querySelector(".home-photo-name").textContent, '<img src="x">');
@@ -112,10 +142,12 @@ void test("空精选和失败不留下空章节，非图片协议不生成可执
   const empty = await homePhotoFixture(t);
   await empty.respond(0, []);
   assert.equal(empty.root.hidden, true);
+  assert.equal(empty.root.hasAttribute("data-photo-pending"), false);
   const failed = await homePhotoFixture(t);
   failed.calls[0].resolve({ ok: false });
   await new Promise(setImmediate);
   assert.equal(failed.root.hidden, true);
+  assert.equal(failed.root.hasAttribute("data-photo-pending"), false);
   const unsafe = await homePhotoFixture(t);
   await unsafe.respond(0, [
     galleryPhoto(1, { url: "javascript:alert(1)" }),
@@ -124,6 +156,29 @@ void test("空精选和失败不留下空章节，非图片协议不生成可执
   assert.equal(unsafe.cards().length, 1);
   assert.equal(unsafe.cards()[0].querySelector("img").src, unsafe.cards()[0].href);
   assert.equal(unsafe.cards()[0].querySelector(".home-photo-name").textContent, "照片 1");
+});
+
+void test("图库附件缩略尺寸在首次渲染、原生后退和 Swup 恢复时一致，原图地址保持不变", async (t) => {
+  const fresh = await homePhotoFixture(t);
+  await fresh.respond(0, [
+    galleryPhoto(1, { url: "/upload/full.jpg", cover: "/upload/preview.jpg" }),
+    galleryPhoto(2, { cover: "/upload/signed.jpg?signature=one" }),
+    galleryPhoto(3, { cover: "https://images.test/preview.jpg" }),
+  ]);
+  const previousPreview = fresh.w.history.state.mochiHomePhotos;
+  const native = await homePhotoFixture(t, 0, { previousPreview });
+  const swapped = await homePhotoFixture(t, 0, { previousPreview, restoreOnSwap: true });
+  for (const fixture of [fresh, native, swapped]) {
+    const [local, signed, external] = fixture.cards();
+    assert.match(local.querySelector("img").srcset, /\/upload\/preview\.jpg\?width=800 800w/);
+    assert.equal(local.href, "https://mochi.test/upload/full.jpg");
+    assert.equal(signed.querySelector("img").srcset, "");
+    assert.equal(
+      signed.querySelector("img").src,
+      "https://mochi.test/upload/signed.jpg?signature=one",
+    );
+    assert.equal(external.querySelector("img").srcset, "");
+  }
 });
 
 void test("历史照片占位保留到当前请求结束，成功、空结果、失败及改变宽度均释放", async (t) => {
@@ -161,6 +216,83 @@ void test("离页取消精选请求，历史恢复重新载入，旧响应不隐
     assert.equal(f.cards().length, 1);
     f.w.dispatchEvent(new f.w.Event("pageshow"));
     assert.equal(f.calls.length, 2, "已有结果不在历史恢复时重复加载");
+  }
+});
+
+void test("原生后退重建时同步显示已知精选，刷新和标签变化时重新查询", async (t) => {
+  const data = galleryPhoto(1, { displayName: "<strong>照片</strong>" });
+  const preview = {
+    tag: "主页精选 & 日常",
+    photos: [
+      {
+        src: "https://mochi.test/original-1.jpg",
+        thumbnail: "https://mochi.test/cover-1.jpg",
+        title: data.spec.displayName,
+        description: data.spec.description,
+      },
+    ],
+  };
+  const unchanged = await homePhotoFixture(t, 663, { previousPreview: preview });
+  const [first] = unchanged.cards();
+  assert.equal(unchanged.root.hidden, false);
+  assert.equal(first.querySelector(".home-photo-name").textContent, data.spec.displayName);
+  assert.equal(first.querySelector(".home-photo-name strong"), null);
+  assert.equal(unchanged.calls.length, 0);
+  assert.equal(unchanged.w.document.documentElement.dataset.homePhotosRestoring, undefined);
+  first.click();
+  await new Promise(setImmediate);
+  assert.equal(unchanged.viewers[0].trigger, first);
+
+  const refreshed = await homePhotoFixture(t, 663, {
+    previousPreview: preview,
+    navigation: "reload",
+  });
+  assert.equal(refreshed.root.hidden, true);
+  await refreshed.respond(0, []);
+  assert.equal(refreshed.root.hidden, true);
+  assert.equal(refreshed.w.history.state.mochiHomePhotos.photos.length, 0);
+  assert.equal(refreshed.w.history.state.anotherFeature, true);
+
+  const otherTag = await homePhotoFixture(t, 663, {
+    previousPreview: { ...preview, tag: "不同标签" },
+  });
+  assert.equal(otherTag.root.hidden, true);
+  assert.equal(otherTag.cards().length, 0);
+  await otherTag.respond(0, [data]);
+  assert.deepEqual(structuredClone(otherTag.w.history.state.mochiHomePhotos), preview);
+
+  const fresh = await homePhotoFixture(t, 0, { navigationKey: "home-entry" });
+  fresh.w.sessionStorage.setItem("mochi.home-photos", '{"discarded-entry":{}}');
+  await fresh.respond(0, [data]);
+  const previews = JSON.parse(fresh.w.sessionStorage.getItem("mochi.home-photos"));
+  assert.deepEqual(previews, { "home-entry": preview });
+  const withoutState = await homePhotoFixture(t, 0, {
+    previousPreview: previews["home-entry"],
+    navigationKey: "home-entry",
+  });
+  assert.equal(withoutState.w.history.state, null);
+  assert.equal(withoutState.root.hidden, false);
+  assert.equal(withoutState.calls.length, 0);
+
+  const softBack = await homePhotoFixture(t, 0, {
+    previousPreview: preview,
+    navigationKey: "home-entry",
+    restoreOnSwap: true,
+  });
+  assert.equal(softBack.root.hidden, false);
+  assert.equal(softBack.root.hasAttribute("data-photo-pending"), false);
+  assert.equal(softBack.calls.length, 0);
+  assert.equal(softBack.cards()[0].href, first.href);
+
+  for (const restoreOnSwap of [false, true]) {
+    const warm = await homePhotoFixture(t, 0, {
+      navigation: "navigate",
+      layout: JSON.parse(fresh.w.sessionStorage.getItem("mochi.home-photos-layout")),
+      restoreOnSwap,
+    });
+    assert.equal(warm.root.querySelectorAll("[data-home-photo-list] > .home-photo-tile").length, 1);
+    assert.equal(warm.cards().length, 0);
+    assert.equal(warm.calls.length, 1, "新导航仍按标签重新读取数据");
   }
 });
 
@@ -597,7 +729,7 @@ const cardSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/writing-card.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*?from .*?;\n/s, "")
-  .replace("export function", "function");
+  .replaceAll("export function", "function");
 const cardMarkup = await readFile(
   new URL("../src/modules/home-writing.html", import.meta.url),
   "utf8",
@@ -789,7 +921,7 @@ async function writingFixture({ fail = false, empty = false, interrupted = false
     context,
   );
   await tick();
-  const button = [...root.querySelectorAll(".writing-cell")].find((cell) =>
+  const button = [...root.querySelectorAll("button.writing-cell")].find((cell) =>
     cell.getAttribute("aria-label").startsWith("2026-08-15"),
   );
   const panel = root.querySelector(".writing-popover");
@@ -849,7 +981,7 @@ void test("短悬停显示摘要，700ms后展示可点击标题，移入列表�
   assert.equal(f.panel.hidden, true, "快速扫过不能延迟弹出旧方块");
 });
 
-void test("手机点按和键盘打开详情，Esc与关闭按钮回焦，外部点击关闭", async (t) => {
+void test("日历详情支持点按和键盘，实际滚动或外部点击关闭，关闭按钮回焦", async (t) => {
   const f = await writingFixture();
   t.after(() => f.dom.window.close());
   f.pointer(f.button, "pointerenter", "touch");
@@ -869,6 +1001,12 @@ void test("手机点按和键盘打开详情，Esc与关闭按钮回焦，外部
   f.button.click();
   f.panel.querySelector("button").click();
   assert.equal(f.window.document.activeElement, f.button);
+  f.button.click();
+  f.window.document.dispatchEvent(new f.window.Event("scroll"));
+  assert.equal(f.panel.hidden, false, "历史恢复的迟到事件没有改变当前位置");
+  f.window.scrollY = 80;
+  f.window.document.dispatchEvent(new f.window.Event("scroll"));
+  assert.equal(f.panel.hidden, true);
   f.button.click();
   f.pointer(f.window.document.querySelector("#outside"), "pointerdown");
   f.window.document.dispatchEvent(new f.window.Event("pointerdown"));
@@ -895,11 +1033,18 @@ void test("零文章保留空网格和真实零值，失败不冒充零结果且
 void test("历史返回早于中止请求完成时，写作统计仍恢复加载", async (t) => {
   const f = await writingFixture({ interrupted: true });
   t.after(() => f.dom.window.close());
+  const content = f.root.querySelector("[data-writing-content]");
   assert.equal(f.root.dataset.state, "loading");
+  assert.equal(content.hidden, false);
+  assert.equal(content.getAttribute("aria-hidden"), "true");
+  assert.equal(content.querySelector("button.writing-cell"), null);
+  assert.equal(content.querySelector("[data-writing-total]").textContent, "–");
   f.window.dispatchEvent(new f.window.Event("pagehide"));
   f.window.dispatchEvent(new f.window.PageTransitionEvent("pageshow", { persisted: true }));
   f.interrupt();
   await tick();
   assert.equal(f.root.dataset.state, "complete");
+  assert.equal(content.hasAttribute("aria-hidden"), false);
+  assert.equal(content.querySelectorAll("button.writing-cell").length, 48);
   assert.equal(f.calls(), 2);
 });

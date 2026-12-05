@@ -6,13 +6,23 @@
     <div class="content-container">
       <nav class="breadcrumbs" th:aria-label="#{category.breadcrumb}">
         <ol>
-          <li><a th:href="@{/categories}" th:text="#{reading.categories}"></a></li>
+          <li>
+            <a
+              data-reading-entry="breadcrumb"
+              th:href="@{${site.routes.categoriesUri}}"
+              th:text="#{reading.categories}"
+            ></a>
+          </li>
           <li
             th:each="crumb, iter : ${categoryFinder.getBreadcrumbs(category.metadata.name)}"
             th:unless="${iter.last}"
           >
             <span aria-hidden="true">/</span>
-            <a th:href="@{${crumb.status.permalink}}" th:text="${crumb.spec.displayName}"></a>
+            <a
+              data-reading-entry="breadcrumb"
+              th:href="@{${crumb.status.permalink}}"
+              th:text="${crumb.spec.displayName}"
+            ></a>
           </li>
         </ol>
       </nav>
@@ -23,7 +33,7 @@
       ></p>
     </div>
   </header>
-  <div class="content-container">
+  <div class="content-container" th:data-reading-list="|category:${category.metadata.name}|">
     <p class="collection-total">
       <span class="collection-count" th:text="#{collection.count(${posts.total})}"></span>
     </p>

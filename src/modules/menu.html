@@ -14,6 +14,7 @@
       th:unless="${not #lists.isEmpty(item.children)}"
       th:href="@{${item.status.href}}"
       th:target="${item.spec.target?.value}"
+      th:data-reading-page-link="${item.spec.targetRef?.group == 'content.halo.run' and item.spec.targetRef?.kind == 'SinglePage'} ? 'true' : null"
       rel="noopener"
       th:text="${item.status.displayName}"
     ></a>

@@ -11,6 +11,11 @@ Halo 核心接口以 `v2.27.2` 为已核对版本，目标版本源码优先于�
 - 主题源码位于 `src/`，编译资源位于 `src/assets/`，原样资源位于 `public/`；Console 主题 UI 扩展源码位于 `ui-plugin/src/`。不编辑或提交生成的 `templates/`、`dist/`、`ui-plugin/dist/`。
 - `src/partials/` 及任意嵌套 partials 只供构建期复用；需要运行时输出的片段放 `src/modules/`。
 - `src/partials/layout.html` 是 Vite 构建布局；`src/layout.html` 输出插件使用的 `html(head, content)`，保留动态 head、content 与 Halo 页脚注入。二者不能互相替代。
+- 博客、分类、标签、作者与归档列表的文章链接，以及公开文章的相邻文章、标题上方分类和文末标签链接接入 Swup。这些文章列表内的页码、前后页及快翻链接使用 Halo 渲染的原始 href 进行局部导航。年份和月份标题也通过实际 href 加入归档阅读路径。文章列表的跳页表单按同一列表的模型 URL 导航。文章卡片的作者与分类、文章署名、博客侧栏和分类标签面包屑也使用实际永久链接。切页前清理页面监听和计时器，挂载后从当前 DOM 读取实际条目与评论入口。
+- 已接入的页面中，主导航默认局部切换同站、当前窗口的博客首页、归档、分类、标签总览及支持版本的图库。按 Halo 的 `site.routes.archivesUri`、`categoriesUri`、`tagsUri` 与实际菜单 href 精确匹配。Logo 指向博客根路径或配置为使用个人主页模板的公开页面时接入，同地址的主菜单项也适用。总览中的分类卡片和标签使用模型永久链接。独立插件布局、新窗口和外链使用原生入口。等待新页面样式时保留当前内容，主动导航从目标页顶部开始，历史返回恢复位置与入口焦点。Swup 每次读取当前页面响应。
+- 控制中心的归档、公开文章动态、最近阅读、收藏和继续阅读，以及快捷菜单的随机文章，可从阅读页进入同一会话。续读使用现有 `#mochi-resume` 恢复段落。个人主页可从最近写作和日历进入公开文章，返回时重新挂载主页组件。整页返回或刷新个人主页时由浏览器恢复视口，阅读模块就绪后保留当前滚动位置。评论、瞬间动态、认证与插件表单继续使用原入口。
+- 直达已接入的公开文章、普通单页、关于页、个人主页或留言页时，主题在 Halo 注入的标准 tracker 执行前设置 `data-auto-track="false"`，由它的 `trackView()` 完成首次计数，再启动阅读导航。后续实际显示这些页面时，按该次导航的目标 URL、统计标签的 `posts` 或 `singlepages` 及资源名调用 counter 接口，遵循访客统计禁用设置。初始 tracker 已自动运行、采用自定义配置或被省略时，直达入口使用原生导航。目标文档含 LightGallery 页头初始化脚本、有效 Text Diagram 图表、其他正文脚本或未适配的评论初始化脚本时，由浏览器整页加载。
+- 接入 Halo 官方 Comment Widget 3.5.1 的文章、普通单页和关于页使用 `<halo:comment>` 输出的容器和模块预加载地址。局部访问先准备模块，正文替换后才用当前 `Post` 或 `SinglePage` 的类型与资源名调用一次 `init`。直接打开或刷新时由插件原生初始化。官方组件在评论区进入视口时挂载。文章、单页与瞬间的局部切页和历史遍历沿用插件按评论主体保存的正文草稿。主题不模拟 `beforeunload`，整页离开由插件和浏览器处理。进入这些评论页时若本地存储不可写，则使用原生文档导航。缺少 Navigation API 历史条目标识时，使用官方组件的文章和单页仍整页打开。触屏通过官方 `--halo-cw-base-font-size` 变量使 0.875em 的输入区达到 16px。Comment Next 继续自动挂载。
 - 普通页面使用 Halo 已注册路由；新增 HTML 本身不注册路由。文章、分类、标签、作者和分页链接优先取模型 permalink、nextUrl、prevUrl，不硬编码用户可修改的路径。首页、归档、分类、标签和作者共用 `modules/collection :: pagination(result)`；前后页使用模型 URL，数字页从当前模型 `nextUrl` 去掉末尾 `/page/{number}` 后生成，保留可配置集合路径及归档年月，首页空前缀的第一页回到 `/`。
 - `page_about.html`、`page_home.html` 与 `page_message.html` 已声明在 `theme.yaml.spec.customTemplates.page`，由已发布 SinglePage 选用；普通页与自定义页均读取当前 `singlePage`。`header.home_page` 只改变共享导航 Logo／标题链接，不接管根路径。
 - Halo 错误入口为 `error/error.html`，仅使用 `error.status` 区分固定安全文案；不输出 `error.title/detail/instance` 等内部信息。独立外壳保留 Halo 资源与页脚注入，不使用普通 Header/Footer。
@@ -18,6 +23,24 @@ Halo 核心接口以 `v2.27.2` 为已核对版本，目标版本源码优先于�
 - 固定界面文案通过 Halo i18n 表达式提供，添加时同步 default.properties 与 zh_CN.properties。
 
 依据：[模板路由](https://docs.halo.run/developer-guide/theme/template-route-mapping)、[页面布局](https://docs.halo.run/developer-guide/theme/page-layout)、[全局变量](https://docs.halo.run/developer-guide/theme/global-variables)。
+
+### 按访客路线扩展局部切页
+
+| 访客路线                                                               | 当前方式与验收重点                                                                                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 个人主页、博客首页 → 最近写作、日历或博客文章 → 相邻文章 → 返回        | 已验证的入口默认局部切页。核对整段只加载一次文档，前进后退回到原条目或日历时段，文章和个人主页分别统计实际展示。                                 |
+| 个人主页的关于按钮、站内作品或关联单页的主菜单 → 普通页或关于页 → 返回 | 使用公开单页的实际永久链接，按 `singlepages` 统计。窄屏恢复作品栏横向位置、原卡片在视口中的高度与链接焦点，点击装饰封面后焦点回到同卡标题。      |
+| 文章或主导航 → 归档、分类、标签、作者 → 列表分页或文章 → 逐级返回      | 已验证的入口默认局部切页。按 Halo 的永久链接和分页语义导航，逐级恢复滚动与实际入口焦点。                                                         |
+| 控制中心 → 最近阅读、收藏或续读 → 返回                                 | 从已接入的阅读页进入同一会话。按已有阅读位置恢复正文，返回后可继续使用控制中心。                                                                 |
+| 个人主页或阅读页 → 图库分组、翻页与灯箱 → 返回                         | Photos ≥2.1.2 的主题图库加入同一会话。图库内分组、翻页和追加由图册管理，跨页往返由 Swup 管理。验收覆盖原图、关闭回焦、分组深链接及返回原始视口。 |
+| 个人主页或阅读页 → 瞬间锚点、评论或图片 → 返回                         | Moments ≥1.19.0 的主题列表通过 Swup 局部往返。主页锚点定位目标条目，返回恢复入口焦点及视口。分页只替换时间线和页码。                             |
+| 已接入页面 → 顶栏或页脚的友链 → 申请或访问站点 → 返回                  | Links ≥2.5.0 的主题友链加入同一会话。验收覆盖返回原入口、弹窗卸载和验证码与提交反馈。                                                            |
+| 主页或阅读页 → 留言墙、原生评论或回复 → 返回                           | Comment Next ≥1.3.0 时，公开留言页可加入同一会话。验收覆盖便签慢响应、评论组件重访及来源视口。                                                   |
+| 认证、插件表单、外链、独立插件布局及有专用启动脚本的文章               | 使用原生导航，由对应页面管理身份、脚本、表单和资源。                                                                                             |
+
+扩展按可完成的往返路线验收，同时覆盖直接进入、连续前进后退和慢响应。以实际文档加载次数、首个可滚动帧、滚动与焦点恢复和业务结果判断收益。同文档跨页历史切换时，主题使用 Navigation API 的手动滚动选项，避免等待请求时浏览器先把旧页滚到目标位置。浏览器已启动原生历史过渡时，主题在 `navigate` 期间保存离开页位置，并保留原生滚动恢复，避免把旧内容被移动后的位置写入该历史条目。两种历史切换均由 Swup 替换内容并恢复浏览位置和焦点。原生跨文档返回、同页锚点以及图库内分组继续使用各自的恢复逻辑。历史切换的局部请求失败时，按当前历史条目原生打开目标。等候目标样式期间已后退时，取消的页面不替换正文、不移动焦点，也不产生访问计数。
+
+主动 Swup 跨页在替换并定位后让新主内容从 72% 不透明度淡入 160ms，页标题同步上移 4px。同一读者集合的分页与归档年月筛选按集合标识只替换结果容器，归档总数在原副标题节点更新。列表分页、归档筛选和图库分组或翻页只让新结果从 88% 不透明度淡入 150ms。追加保留已有列表节点。历史前进后退、锚点、继续阅读和减少动效直接呈现。原生切页直接呈现，保留原生链接、刷新和无脚本行为。
 
 ## 主题设置与文章注解
 
@@ -29,7 +52,7 @@ Halo 核心接口以 `v2.27.2` 为已核对版本，目标版本源码优先于�
 
 `home.show_photos` 默认开启；`home.photos_title`、`home.photos_eyebrow` 留空分别使用本地化标题与 THROUGH THE LENS，`home.photos_tag` 默认及留空为“主页精选”。仅在 `PluginPhotos >=2.1.2` 可用且开关未关闭时输出模块；浏览器按标签请求公共 `/apis/api.photo.halo.run/v1alpha1/photos?tag=...&page=1&size=5`，不遍历整库。标签精确匹配，顺序沿用插件默认拍摄时间降序，缺失时使用创建时间；第一张为主图，不另设排序字段。
 
-成功后最多渲染五张，空／失败隐藏，离页取消、历史恢复可重启未完成请求。名称与描述通过 textContent 写入，原图／封面仅接受 HTTP(S)；Photos 公共接口约定见[官方 v2.1.2 查询](https://github.com/halo-sigs/plugin-photos/blob/v2.1.2/src/main/java/run/halo/photos/PhotoQuery.java)。
+成功后最多渲染五张，空结果或失败收起章节，离页取消未完成的请求。已展示的公开选集随历史条目保存。原生或 Swup 前进后退时，标签一致则先同步还原卡片，再恢复滚动。新页面及刷新照常查询，等待时按当前标签上次成功返回的数量预留拼贴位置，未知数量按五张布局。结果数量变化时，章节高度随实际内容更新。名称与描述使用 `textContent`，原图和封面仅接受 HTTP(S)。同源 Halo 上传附件按卡片尺寸请求缩略图，已带参数及外链保持配置的封面地址，查看器使用原图。[Photos v2.1.2 查询](https://github.com/halo-sigs/plugin-photos/blob/v2.1.2/src/main/java/run/halo/photos/PhotoQuery.java)
 
 主页照片按需加载共享 image-viewer／image-thumbnails，仅使用当前精选集合，不调用图库整组发现逻辑；封面与原图不同时不复用封面尺寸。JavaScript 不可用时章节隐藏；查看器加载失败保留原图导航。配置关闭不删除标签，图片、描述、封面和相册归属始终由图库管理。
 
@@ -144,7 +167,7 @@ Halo 核心接口以 `v2.27.2` 为已核对版本，目标版本源码优先于�
 
 分类树 postCount 是递归累加，父子重复关联可能重复计数；不能当作去重总量。分类集合每个顶级节点使用一次 `postFinder.list({categoryName, page:1, size:3})`，复用 `total` 作为准确篇数、`items` 作为最多三张纸，悬停或聚焦时前层展示首篇标题；沿用原生排序与访问者可见性，不称为严格最新三篇。集合卡片不显示子分类数量；简介缺省时输出本地化的固定文案。其他仅需计数的位置保留 `size:1` 查询。正文使用 Halo Finder 按当前身份和权限返回的展示数据；主题不在文章侧栏查询或渲染评论摘要。正文原生评论组件保留自身的排序、可见性与提交契约。
 
-归档使用路由 `archives` 的年／月／文章分组，年月入口遵循 Halo 固定 `/archives/{year}/{month}`，月份补足两位。所有原生文章列表共享数字分页；数字页的路径来自当前模型 `nextUrl`，不套用首页根路径。这依照 Halo 2.27.2 的 [PageUrlUtils](https://github.com/halo-dev/halo/blob/v2.27.2/api/src/main/java/run/halo/app/theme/router/PageUrlUtils.java)：`nextUrl` 始终带末尾 `/page/{number}`，包括末页；仅去掉最后一段分页后缀，保留前缀里的同名片段。分类／标签详情说明由固定 i18n 文案插入当前名称，不读取自定义描述，不修改后台分类资料。标签云关联数与按当前访客可见性查询的详情 total 不强行等同。
+归档使用路由 `archives` 的年／月／文章分组，年月入口从 `site.routes.archivesUri` 生成，同一链接支持普通导航和 Swup，月份补足两位。所有原生文章列表共享数字分页；数字页的路径来自当前模型 `nextUrl`，不套用首页根路径。这依照 Halo 2.27.2 的 [PageUrlUtils](https://github.com/halo-dev/halo/blob/v2.27.2/api/src/main/java/run/halo/app/theme/router/PageUrlUtils.java)：`nextUrl` 始终带末尾 `/page/{number}`，包括末页；仅去掉最后一段分页后缀，保留前缀里的同名片段。分类／标签详情说明由固定 i18n 文案插入当前名称，不读取自定义描述，不修改后台分类资料。标签云关联数与按当前访客可见性查询的详情 total 不强行等同。
 
 单页评论由 `haloCommentEnabled` 决定，`halo:comment` 使用 group=`content.halo.run`、kind=`SinglePage`、name=`singlePage.metadata.name`；关闭时不输出评论区或跳转入口。目录与正文只依赖当前单页，没有 Post 相邻、推荐或元信息查询。
 
@@ -226,7 +249,7 @@ Halo 原生服务限制已发布、未删除，再与上述公开筛选相交；
 - 否则角色非空且每个角色均标记 `rbac.authorization.halo.run/disallow-access-console: "true"` 时禁止。
 - 其余按原生允许规则；查询失败保留用户中心，不推断为管理员。
 
-同一已登录用户查询响应的 `user.spec.avatar` 用于导航账号头像，不使用首页作者资料代替。自定义头像加载成功后替换线框图标。查询成功且该字段为空时，显示模板内联的人物徽标，通过 CSS 继承站点配色，无需请求默认图文件。查询或图片加载失败保留线框图标。默认头像不写回用户资料。匿名状态不发起该查询，不持久化用户响应。字段以 [Halo 2.27.2 User](https://github.com/halo-dev/halo/blob/v2.27.2/api/src/main/java/run/halo/app/core/extension/User.java) 与 [UC 用户接口](https://github.com/halo-dev/halo/blob/v2.27.2/application/src/main/java/run/halo/app/core/endpoint/uc/UcUserEndpoint.java) 为依据。
+导航通过服务端认证身份读取当前用户的 `contributorFinder` 头像。自定义头像随 HTML 输出并占用固定尺寸；无头像或图片加载失败时显示继承配色的人物徽标。后台入口单独读取角色信息，匿名状态无需该查询。头像读取依据见 [Halo 2.27.2 ContributorFinder](https://github.com/halo-dev/halo/blob/v2.27.2/application/src/main/java/run/halo/app/theme/finders/impl/ContributorFinderImpl.java)。
 
 入口显示不代替服务端授权；不持久化完整用户或角色响应。认证页面与 setup 由 Halo 渲染。
 
@@ -262,15 +285,19 @@ AnnotationSetting 为 `core.halo.run/Link` 注册 `theme-mochi/link-cover` 附�
 
 2.5.0 的 `applied=success` 创建 PENDING 申请，主题表述为待审核；`disabled` 表示关闭。`error` 通过 `field/message` 区分字段与验证码，限流和审核容量没有独立机器码，按该版本原生消息区分。其页面模型不包含重定向结果或完整输入；增强层将页内申请区移入 Dialog，读取重定向 URL 并自动打开申请弹窗；成功结果使用主题 Toast，错误留在表单原位，保留当前表单，验证码在提交后重新获取，不保存邮箱等输入到浏览器存储。无 JavaScript 时申请区留在页内，原生提交仍有效，但详细结果和失败输入保留不可用。验证码图片通过原生 button 承载点击与键盘刷新，加载期间禁用重复请求，成功清空提示行；返回429、404或其他错误时分别说明限流、关闭或加载失败。
 
+Links ≥2.5.0 的主题友链页接入 Swup。顶栏和页脚只接管常规打开无查询和锚点的站内 `/links` 链接。外站卡片继续新开标签，申请表单仍走插件原生接口与结果重定向。弹窗、滚动锁、监听和验证码请求随主内容卸载。已经提交的申请由 Halo 处理，旧页面的迟到响应不再提示或刷新验证码。关闭弹窗后可在同一页继续填写，离开页面后的重新进入使用空表单。
+
 依据：[Links v2.5.0 分组 Finder](https://github.com/halo-sigs/plugin-links/blob/v2.5.0/src/main/java/run/halo/links/finders/impl/LinkFinderImpl.java)、[Links v2.5.0 LinkRouter](https://github.com/halo-sigs/plugin-links/blob/v2.5.0/src/main/java/run/halo/links/route/LinkRouter.java)。
 
 ### Moments
 
 列表 /moments 与 /moments/page/{page} 可携带 tag；模型 moments 提供 nextUrl/prevUrl，另有 tags/title。主题不提供标签筛选控件，不改变插件对已有 tag URL 的解释。原生 /moments/{momentName} 路由仍由插件管理，主题的 moment.html 仅将该地址引导回 /moments，不展示独立详情、分享或永久链接操作；不承诺恢复旧详情内的评论定位。主页瞬间预览链接到列表中以资源名标记的条目。
 
+Moments ≥1.19.0 的主题列表从可局部切换页面的顶栏或个人主页的最近瞬间进入。主页链接保留真实 `#metadata.name`，切页在定位目标卡片时提供条目提示，返回主页恢复条目的视口偏移与焦点。列表分页沿用插件链接与查询参数，仅更新列表和页码。每次挂载对应的评论和媒体行为，离开后关闭预览并清理监听。已经提交的点赞保留服务器响应并更新可见列表，旧页面的提示在离开时结束。正文需要执行脚本或目标不具备支持标记时使用原生导航。
+
 内容 HTML 与 medium 分离，medium 支持 PHOTO/VIDEO/AUDIO。显示 stats.approvedComment 和 upvote；评论 ref 为 group=moment.halo.run、kind=Moment、name=资源名。点赞 POST /apis/api.halo.run/v1alpha1/trackers/upvote，JSON 为 group=moment.halo.run、plural=moments、name。仅做同一浏览器防重复点击，不承诺跨设备唯一或取消点赞。
 
-列表复用博客首页的数字分页，以服务端 nextUrl 的路径构造数字链接，保留其查询参数，上一页／下一页直接使用原生 prevUrl／nextUrl。翻页为完整页面导航，有无脚本使用同一组件；不再追加卡片或显示结束提示。卡片标签取 spec.tags，以带 `# ` 前缀的只读标签展示；增强脚本移除正文内重复的 a.tag，将 HTML 图片集中到正文下方，图注只在图片缺少替代文本时用于补全 alt，不改写插件数据。
+列表复用博客首页的数字分页，以服务端 nextUrl 的路径构造数字链接，保留其查询参数，上一页／下一页直接使用原生 prevUrl／nextUrl。支持局部导航时只替换当前时间线和页码，原生翻页与无脚本访问沿用同一组链接。卡片标签取 spec.tags，以带 `# ` 前缀的只读标签展示；增强脚本移除正文内重复的 a.tag，将 HTML 图片集中到正文下方，图注只在图片缺少替代文本时用于补全 alt，不改写插件数据。
 
 点赞成功后记录本机资源名，不保存完整对象；成功、重复及失败使用主题 Toast。已赞入口仍可点击，重复只提示、不再请求或计数；等待中以 aria-busy／aria-disabled 表明状态并阻止并发，aria-pressed 表明已赞，失败恢复重试。
 
@@ -286,11 +313,11 @@ AnnotationSetting 为 `core.halo.run/Link` 注册 `theme-mochi/link-cover` 附�
 
 已加载的同一展示 URL 复用 naturalWidth／naturalHeight，切组时使用本页 Map，并在当前 history state 的 `mochiPhotoSizes` 最多保留100条，解析列表后立即恢复，保留其他历史字段。资源同 URL 变化时按实际加载尺寸纠正；无记录首次访问仍可能改变高度。无脚本采用自然比例 Grid，脚本按实测高度增强瀑布流，仍可能收紧行间空白；不承诺首次未知图片零位移。列表卡片的原生链接指向 `spec.url`，无脚本和灯箱模块加载失败时由浏览器直接打开图片。
 
-图库由主题按需加载 PhotoSwipe 5.4.4，不绑定正文 LightGallery，不引入 Swup。灯箱先使用已加载卡片，再按 `/apis/api.photo.halo.run/v1alpha1/photos?page=...&size=100&group=...` 逐页读取公开清单；无 `group` 为全部，有 `group` 为组内，默认排序与原生列表相同。清单覆盖全部分页，补齐时按照片名称保持当前项，失败保留已加载照片并允许重试，关闭时取消请求。底栏隐藏滚动条，指针在底栏时滚轮与两侧箭头仅滚动缩略图；当前项变化时才自动定位，尺寸校正不抢回手动滚动位置。底栏使用 `spec.cover`，缺省时使用 `spec.url`，图片按需加载；大图仅加载当前与邻近项，只在原图 URL 等于已测量展示 URL 时复用自然尺寸。未知原图以局部 HTML 等待项加载，取得该资源的自然尺寸后通过公开 `refreshSlideContent` 展示；不使用 EXIF、裁剪封面或默认比例充当原图尺寸。清单补齐保留当前资源、尺寸与位置，仅使换位或资源地址变化的缓存项失效；计数在完整清单确认前显示“…”而非当前页总数。图片失败保留重试及安全的原图链接；清单失败仍可浏览当前集合。灯箱不提供详情或下载操作。
+Photos ≥2.1.2 的主题图库与主页、阅读页可通过 Swup 往返。挂载时接回分组、分页、追加和已记录的展示尺寸，离开时解绑并取消当前请求。图库内分组和分页仍由图库管理，成功后把已展示的 URL 同步给 Swup，前进后退依据当前路由交给对应处理方。图库按需加载 PhotoSwipe 5.4.4。灯箱先使用已加载卡片，再按 `/apis/api.photo.halo.run/v1alpha1/photos?page=...&size=100&group=...` 逐页读取公开清单；无 `group` 为全部，有 `group` 为组内，默认排序与原生列表相同。清单覆盖全部分页，补齐时按照片名称保持当前项，失败保留已加载照片并允许重试，关闭时取消请求。底栏隐藏滚动条，指针在底栏时滚轮与两侧箭头仅滚动缩略图；当前项变化时才自动定位，尺寸校正不抢回手动滚动位置。底栏使用 `spec.cover`，缺省时使用 `spec.url`，图片按需加载；大图仅加载当前与邻近项，只在原图 URL 等于已测量展示 URL 时复用自然尺寸。未知原图以局部 HTML 等待项加载，取得该资源的自然尺寸后通过公开 `refreshSlideContent` 展示；不使用 EXIF、裁剪封面或默认比例充当原图尺寸。清单补齐保留当前资源、尺寸与位置，仅使换位或资源地址变化的缓存项失效；计数在完整清单确认前显示“…”而非当前页总数。图片失败保留重试及安全的原图链接；清单失败仍可浏览当前集合。灯箱不提供详情或下载操作。
 
 共享 `image-viewer` 封装局部图片加载与失败、焦点、公开 UI 图标和 `wheel` 事件；`image-thumbnails` 供图库与内容多图复用，完整清单读取及其反馈仍由图库独立管理。配色和控制区尺寸由[图片设计规范](../design/DESIGN_SPEC.md#展示图片与图表)维护。主图适应窗口时按 deltaMode 归一化滚轮，一段连续事件最多翻一张，220ms静止后允许下次，首尾不循环；已放大时交回库平移，Ctrl／Meta 和捏合保留库行为，单图不翻页。控制区高度不随清单状态文字改变，减少动效禁用开关和缩放过渡。参见 [PhotoSwipe 事件](https://photoswipe.com/events/)、[方法](https://photoswipe.com/methods/)和[公开选项](https://photoswipe.com/options/)。
 
-PhotoSwipe 5.4.4 的开启动画结束逻辑依赖动画队列已空，期间加入缩放动画可能使查看器停在 opening 状态并无法关闭；无主题回调的原生实例也能复现，见该版本的 [Opener](https://github.com/dimsemenov/PhotoSwipe/blob/v5.4.4/src/js/opener.js) 和 [Slide](https://github.com/dimsemenov/PhotoSwipe/blob/v5.4.4/src/js/slide/slide.js)。主题在共享查看器创建后暂将公开选项 `zoomAnimationDuration` 设为0，收到 `openingAnimationEnd` 后恢复原时长：打开期间仍可立即缩放，打开后恢复200ms过渡，减少动效保持0。入场淡入、正常缩放、关闭回焦与原生状态管理保留，不增加依赖补丁、强制关闭逻辑或升级依赖；该处理规避当前集成路径的动画重叠，不表示上游版本本身已修复。
+PhotoSwipe 5.4.4 的开启动画依赖动画队列清空，期间加入缩放动画可能卡在 opening，直接调用关闭也会被忽略。主题在打开期间把 `zoomAnimationDuration` 设为0，收到 `openingAnimationEnd` 后恢复原时长。打开期间按关闭按钮或 Esc 的请求在打开完成后执行一次，沿用 PhotoSwipe 的公开关闭与回焦流程。减少动效下缩放过渡保持0。相关行为见 [Opener](https://github.com/dimsemenov/PhotoSwipe/blob/v5.4.4/src/js/opener.js) 和 [Slide](https://github.com/dimsemenov/PhotoSwipe/blob/v5.4.4/src/js/slide/slide.js)。
 
 浏览进度在当前 history state 的 `mochiPhotoProgress` 保存路径、完整查询、从服务端起始页算起的成功批次数及可选条目锚点；与 `mochiPhotoSizes`、`mochiScroll` 和其他字段合并。重建后保留 SSR 首批，只顺序读取原生 nextUrl；每批立即插入，失败保留内容和续页重试，恢复中的停止入口取消后续请求。分组切换立即中止旧恢复，迟到结果不覆盖新组；切换失败重挂旧列表时保留其深度与 nextUrl。末页按当前数据收敛范围，不强制相同数量，不并发读取多页或添加任意页数上限。
 
@@ -300,11 +327,15 @@ PhotoSwipe 5.4.4 的开启动画结束逻辑依赖动画队列已空，期间加
 
 留言是 Halo `SinglePage`，在 `theme.yaml` 注册 `page_message.html`，不由主题注册新路由。页面标题取 `singlePage.spec.title`，描述取 `singlePage.status.excerpt`，永久链接由页面配置。创建独立页时选择“留言页”模板并发布即可。重载主题配置用于更新主题元数据或设置表单。`/message` 是推荐的页面地址。
 
+Comment Next ≥1.3.0 时，顶栏与页脚指向站内 `/message` 的普通入口可局部打开使用留言模板的公开页面。自定义地址保留原生入站链接，直接打开符合条件的留言页后可进入已接入的站内页面。访问计数使用当前独立页的资源名。历史返回同宽度页面时，按离开时的便签墙与评论区高度暂时预留布局，恢复已读范围后按便签或评论区校正视口。访客已进行滚动等操作时取消位置校正。离开时取消公开墙和计数请求，清理图片对话框、事件与观察器。完整评论组件的编辑与提交由插件负责。
+
 主题通过 `pluginFinder.available('PluginCommentNext', '>=1.1.1')` 判断可用性；主题页面模块就绪后立即读取公开墙，不等待 `comment-widget`／`comment-next` 注册、编辑器或插件配置请求。墙下通过 `<halo:comment group="content.halo.run" kind="SinglePage">` 绑定当前页 `metadata.name`，使用插件默认完整评论区。Halo 2.27.2 的 `haloCommentEnabled` 要求全站评论已开启、当前内容允许评论且有已启用的评论组件扩展。主题不关闭内置列表，也不接管其回复、排序、分页、登录、上传、验证码、审核及反馈；普通文章、页面和瞬间继续使用同一扩展点。[Halo 对评论可用性的判定](https://github.com/halo-dev/halo/blob/v2.27.2/application/src/main/java/run/halo/app/theme/dialect/CommentEnabledVariableProcessor.java#L65-L85)
 
 根留言读取 `GET /apis/api.commentnext.xhhao.com/v1alpha1/comments`，参数为当前主体及 `page`、`size=20`、`withReplies=false`、`sort=latest`；回复数量读取 `GET /apis/api.commentnext.xhhao.com/v1alpha1/comments/{commentName}/replies?page=1&size=1` 的公开 `total`。响应 `items` 是 `metadata/spec/owner/status` 结构，置顶另在 `pinnedItems`，按资源 ID 合并去重并保持置顶在前。翻页按服务端状态推进，某页全被过滤时继续顺序读取后页，不能误判结束；不扩大每页数量或预取全站留言，不把服务端 `total` 当作访客便签总数。
 
 墙与完整评论区分别管理初始化状态。墙首次无内容的请求超过250ms才显示局部等待，加载／筛选完成后才判断空结果；失败结束忙碌并保留重试，刷新失败保留旧便签。组件存在时单独观察其注册，12秒未注册只在完整评论区提供刷新页面入口；迟到注册会撤下提示，不触发墙的重复读取。注册不代表插件内部数据已就绪，后续加载与错误由插件自己处理。评论关闭不阻止公开墙，插件不可用则不查询。返回 bfcache 页面重读公开数据，不建立跨页面或持久化正文缓存。当前历史条目的 `mochiMessageProgress` 以路径和 SinglePage 名称隔离，仅保存成功读取的 API 页深度及可选条目锚点。刷新／文档重建先读取并显示首批，再逐批补齐旧范围；沿用过滤后空页补读、置顶、去重和排序，不扩大每页数量。恢复失败保留已成功显示便签，重试从失败页继续；用户可停止，离页或新刷新使旧响应失效。局部刷新继续原有原子重读，失败保留旧墙。两类范围恢复均不改变 history.scrollRestoration、不添加历史记录或分享参数；完成后仅在没有主动交互且稳定条目仍存在时纠正位置一次，不抢焦点。未知媒体高度和数据重排仍可能移动内容。
+
+局部历史返回留言时，浏览便签墙的条目恢复便签位置，从评论区离开的条目直接定位并聚焦「评论」区。便签加载期间使用同一落点，访客继续滚动后让出控制。原生回复框重挂载与草稿由插件管理。
 
 留言墙使用客户端单一渲染路径。Halo `commentFinder.list(ref,page,size)` 的公开 `CommentVo` 不提供 Comment Next 的 `owner.role` 或独立 `pinnedItems`，不能直接等价替换。SSR 若后续实施，须先解决管理员身份、置顶分页、消毒与客户端续页衔接；不能用昵称或页面作者猜测身份，也不能让两套渲染反复替换首批内容。
 
@@ -340,13 +371,15 @@ comment-next 1.1.1 的兼容入口同样把 `--halo-cw-primary-1-color` 映射�
 
 Comment Next 1.1.1 的工具组外圈、表情面板外框和内部隔线共用 `--comment-next-border-subtle-color`。边框与搜索区使用少量强调色混合主题次级底色，分类区的强调色更浅。已安装版本的背景模糊未生效，主题通过颜色变量适配。1.1.1 的编辑器字号为 15px，独立于基础字号变量，且未暴露编辑器样式部件。主题只在启用 Comment Next 的评论挂载区为开放 Shadow DOM 添加触屏字号覆盖，限定其文本输入控件至少为 16px。文章、独立页和留言的评论随初始页面处理，瞬间在展开并挂载评论时处理。手动缩放与插件编辑、回复和提交由浏览器及插件继续负责。插件升级时复验输入字号、明暗及配色。[Comment Next 1.1.1 主题定制说明](https://github.com/acanyo/plugin-comment-next/blob/30546c2d4c7039fcfe9c46fe0eec2f455a42b861/README.md)
 
+Comment Next 1.3.0 的加载器在组件出现后动态加入 `comment-next.css`。Swup 在同一文档内保留已加入的同源插件样式表，重新打开评论时继续应用主题变量映射。插件自行负责首次加载。[Comment Next 开发者适配](https://docs.xhhao.com/plugins/comment-next/integration#配色与暗色模式)
+
 主题用自有 `.comment-body` 网格容器承载 `halo:comment`，同宽度刷新／历史返回只恢复此前测得的内容区最小高度，让插件挂载节点占据可见区域；通过 ResizeObserver 观察公开 comment-widget／comment-next 宿主，达到记忆高度时释放占位；评论区公开 click 事件（含键盘激活）也会释放，避免短分页残留旧高度。不依赖其内部 ID、私有 DOM、观察器或初始化 API。评论插件本身的资源加载、可见性触发与淡入不由主题重写，不能将预留区域误作已加载评论。
 
 #### 正文图片与 LightGallery
 
-文章、普通页及关于页正文区域均为 `#article-content`。服务端通过 `pluginFinder.available('PluginLightGallery')` 标明预览所有权；插件不可用时主题才初始化正文图片入口，库在首次打开时动态加载。启用插件但未配置匹配规则也不会被主题接管，不在运行时猜测插件是否完成初始化。
+文章、普通页及关于页正文区域均为 `#article-content`。阅读导航和正文图片入口共用同一判定。页头含 LightGallery 注入脚本时使用完整文档，正文交由插件按区域选择器处理。其他页面由主题绑定正文图片，首次打开时加载查看器。
 
-主题仅接管普通 HTTP(S) 内容图片和恰好链接到 `src/currentSrc` 的原图链接，一篇主题正文与详情封面合组；瞬间按 `.moment-media` 的单条内容分组，不跨条目。LightGallery 可用时正文继续归插件，正文外的详情封面仍独立预览。多图复用主题缩略图栏的点击、键盘与局部滚动能力，内容预览不读取图库接口、不显示相册加载状态；图库的范围读取与失败恢复仍由图库负责。单图不安装底栏。保留原图链接降级，列表封面的导航用途不变。接管入口标记放大镜指针。
+主题仅接管普通 HTTP(S) 内容图片和恰好链接到 `src/currentSrc` 的原图链接，一篇主题正文与详情封面合组；瞬间按 `.moment-media` 的单条内容分组，不跨条目。LightGallery 命中当前路径时正文归插件，正文外的详情封面仍独立预览。多图复用主题缩略图栏的点击、键盘与局部滚动能力，内容预览不读取图库接口、不显示相册加载状态；图库的范围读取与失败恢复仍由图库负责。单图不安装底栏。保留原图链接降级，列表封面的导航用途不变。接管入口标记放大镜指针。
 
 成功读取的原图尺寸仅在当前文档内按资源地址复用，重开不再重复测量或退回文字等待，并使用已加载的同一原图作为占位；不持久化图片内容，换地址或文档重建仍重新读取，失败撤销该成功记录。原图链接优先用于预览；存在 srcset／picture 候选时不复用 density-corrected naturalWidth／naturalHeight，由现有按资源测量路径获得真实像素尺寸；普通同 URL 图片继续复用实测尺寸，不根据缩略图宽度猜原图大小。排除明确导航图片链接、下载链接、SVG、表情／Lottie、小图、交互容器和自定义组件内部内容。追加由委托处理；模块失败转向原图，媒体失败保留访问入口，原生评论预览完全独立。留言墙仍使用现有单图 dialog，表情不生成预览按钮。
 

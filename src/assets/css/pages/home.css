@@ -1,3 +1,7 @@
+@import "./projects.css";
+@import "./home-photos.css";
+@import "./writing-card.css";
+
 #main-content:has(> .home-hero) {
   --home-section-space: clamp(2.5rem, 5vw, 4rem);
 }
@@ -365,9 +369,6 @@
   mask-repeat: no-repeat;
   mask-position: center;
 }
-.page-enter .home-identity {
-  animation: heading-in 450ms ease-out;
-}
 @media (min-width: 768px) {
   .home-intro {
     row-gap: 2.5rem;
@@ -375,27 +376,6 @@
   .home-description {
     margin-top: 1.5rem;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .page-enter .home-identity {
-    animation: none;
-  }
-}
-
-.home-tool-icon {
-  display: none;
-}
-.has-tool-icon .home-tool-icon {
-  display: block;
-}
-.has-tool-icon .home-tool-name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .home-recent {
@@ -494,8 +474,13 @@
   font-size: 0.875rem;
   line-height: 1.8;
 }
-.home-writing-entry:is(:hover, :focus-visible) h3 {
+.home-writing-entry:focus-visible:not([data-reading-return-focus]) h3 {
   color: var(--color-accent);
+}
+@media (hover: hover) {
+  .home-writing-entry:hover:not([data-reading-return-focus]) h3 {
+    color: var(--color-accent);
+  }
 }
 .home-recent-moments {
   padding-top: var(--home-section-space);

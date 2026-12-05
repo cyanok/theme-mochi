@@ -8,7 +8,12 @@ import { JSDOM } from "jsdom";
 
 const navigation = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/photo-navigation.ts", import.meta.url), "utf8"),
-).replace("export function", "function");
+)
+  .replace(/^import .+;\r?\n/gm, "")
+  .replace("export function", "function");
+const navigationMotion = stripTypeScriptTypes(
+  await readFile(new URL("../src/assets/js/navigation-motion.ts", import.meta.url), "utf8"),
+).replaceAll("export function", "function");
 const tick = () => new Promise(setImmediate);
 const progressSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/browse-progress.ts", import.meta.url), "utf8"),
@@ -191,7 +196,7 @@ void test("切组复用同一展示图片的实际尺寸，未知封面不套用
     await readFile(new URL("../src/assets/js/photos.ts", import.meta.url), "utf8"),
   )
     .replace(/^import .+;\r?\n/gm, "")
-    .split("const gallery =")[0];
+    .split("onPageMount(")[0];
   const watch = vm.runInContext(`${source}\nwatchImages;`, dom.getInternalVMContext());
   const main = dom.window.document.querySelector("main");
   const insert = (src) => {
@@ -226,10 +231,17 @@ const results = (name) =>
   `<div data-photo-results tabindex="-1"><ol data-page-items><li>${name}</li></ol></div>`;
 function fixture() {
   const dom = new JSDOM(
-    `<header>persistent</header><main><nav class="plugin-filters"><a href="/photos">All</a><a href="/photos?group=a">A</a><a href="/photos?group=b">B</a></nav><p data-photo-status data-error="retry"></p>${results("initial")}</main>`,
+    `<header>persistent</header><main><nav class="plugin-filters"><a href="/photos">All</a><a href="/photos?group=a">A</a><a href="/photos?group=b">B</a></nav><p role="status" class="sr-only" data-photo-status data-selected="Selected {0}" data-error="retry"></p>${results("initial")}</main>`,
     { url: "https://mochi.test/photos", runScripts: "outside-only" },
   );
   const requests = [];
+  dom.window.matchMedia = () => ({ matches: false });
+  const lifecycle = new dom.window.AbortController();
+  dom.window.gallerySignal = lifecycle.signal;
+  const renderedUrls = [];
+  dom.window.document.addEventListener("mochi:photo-route", () => {
+    renderedUrls.push(dom.window.location.pathname + dom.window.location.search);
+  });
   let mounts = 0;
   let disposals = 0;
   dom.window.fetch = (url, options) =>
@@ -238,8 +250,8 @@ function fixture() {
         url: String(url),
         signal: options.signal,
         reject,
-        resolve: (html = results("new"), ok = true) =>
-          resolve({ ok, url: String(url), text: async () => html }),
+        resolve: (html = results("new"), ok = true, resolvedUrl = String(url)) =>
+          resolve({ ok, url: resolvedUrl, text: async () => html }),
       }),
     );
   dom.window.mount = () => {
@@ -249,7 +261,7 @@ function fixture() {
     };
   };
   vm.runInContext(
-    `${navigation}; initPhotoNavigation(document.querySelector('main'), mount);`,
+    `${navigationMotion}\n${navigation}; initPhotoNavigation(document.querySelector('main'), mount, gallerySignal);`,
     dom.getInternalVMContext(),
   );
   const link = (name) =>
@@ -257,6 +269,8 @@ function fixture() {
   return {
     dom,
     requests,
+    renderedUrls,
+    lifecycle,
     link,
     click(name) {
       link(name).click();
@@ -296,35 +310,83 @@ void test("图库只在成功后替换结果并更新URL；筛选栏和焦点保
   f.click("A");
   const status = f.dom.window.document.querySelector("[data-photo-status]");
   assert.equal(status.textContent, "", "切组期间不显示加载文案");
+  assert.equal(f.link("A").hasAttribute("aria-busy"), false, "快请求不闪现分组等待反馈");
   assert.equal(f.dom.window.document.querySelector("main").getAttribute("aria-busy"), "true");
   assert.equal(f.text(), "initial");
   assert.equal(f.dom.window.location.search, "");
   f.requests[0].resolve(results("A照片"));
   await tick();
   assert.equal(f.text(), "A照片");
-  assert.equal(status.textContent, "", "成功切组不显示额外提示");
+  assert.equal(status.textContent, "Selected A");
+  assert.ok(status.classList.contains("sr-only"), "完成播报不占据图库布局");
   assert.equal(f.dom.window.document.querySelector("main").hasAttribute("aria-busy"), false);
   assert.equal(f.dom.window.location.search, "?group=a");
   assert.equal(f.dom.window.document.querySelector("nav"), nav);
   assert.equal(f.dom.window.document.activeElement, f.link("A"));
   assert.equal(f.link("A").getAttribute("aria-current"), "page");
+  assert.deepEqual(f.renderedUrls, ["/photos?group=a"]);
+  assert.equal(nav.hasAttribute("data-navigation-enter"), false);
+  assert.equal(
+    f.dom.window.document.querySelector("[data-photo-results][data-navigation-enter]") !== null,
+    true,
+  );
   assert.equal(f.mounts, 2);
   assert.equal(f.disposals, 1);
   f.dom.window.close();
 });
 
-void test("快速切组中止旧请求，即便旧响应晚到也不覆盖新组", async () => {
+void test("慢切组只标记当前目标，中止或迟到的请求不覆盖结果和完成播报", async (t) => {
   const f = fixture();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  f.dom.window.setTimeout = setTimeout;
+  f.dom.window.clearTimeout = clearTimeout;
   f.click("A");
+  t.mock.timers.tick(299);
+  assert.equal(f.link("A").hasAttribute("aria-busy"), false);
+  t.mock.timers.tick(1);
+  assert.equal(f.link("A").getAttribute("aria-busy"), "true");
+  assert.equal(f.link("All").getAttribute("aria-current"), "page");
   f.click("B");
   assert.equal(f.requests[0].signal.aborted, true);
+  assert.equal(f.link("A").hasAttribute("aria-busy"), false);
+  t.mock.timers.tick(300);
+  assert.equal(f.link("B").getAttribute("aria-busy"), "true");
   f.requests[1].resolve(results("B照片"));
   await tick();
   f.requests[0].resolve(results("A照片"));
   await tick();
   assert.equal(f.text(), "B照片");
+  assert.equal(f.link("B").hasAttribute("aria-busy"), false);
+  assert.equal(f.dom.window.document.querySelector("[role=status]").textContent, "Selected B");
   assert.equal(f.dom.window.location.search, "?group=b");
   assert.equal(f.mounts, 2);
+  f.dom.window.close();
+});
+
+void test("分组重定向播报实际分组，分页聚焦结果且不重复播报分组", async () => {
+  const f = fixture();
+  const { document, HTMLElement } = f.dom.window;
+  f.click("A");
+  f.requests[0].resolve(
+    '<div data-photo-results tabindex="-1"><ol data-page-items><li>全部</li></ol><nav class="plugin-page-navigation"><a href="/photos?page=2">Next</a></nav></div>',
+    true,
+    "https://mochi.test/photos",
+  );
+  await tick();
+  assert.equal(document.querySelector("[role=status]").textContent, "Selected All");
+  const next = document.querySelector(".plugin-page-navigation a");
+  let scrolled;
+  HTMLElement.prototype.scrollIntoView = function () {
+    scrolled = this;
+  };
+  next.focus();
+  next.click();
+  f.requests[1].resolve(results("第二页"));
+  await tick();
+  assert.equal(f.text(), "第二页");
+  assert.equal(document.querySelector("[role=status]").textContent, "");
+  assert.equal(document.activeElement, document.querySelector("[data-photo-results]"));
+  assert.equal(scrolled, document.activeElement);
   f.dom.window.close();
 });
 
@@ -338,12 +400,19 @@ void test("失败和非图库响应保留现有结果、URL并允许重试", asy
     assert.equal(f.text(), "initial");
     assert.equal(f.dom.window.location.search, "");
     assert.equal(f.dom.window.document.querySelector("[data-photo-status]").textContent, "retry");
+    assert.equal(
+      f.dom.window.document.querySelector("[role=status]").classList.contains("sr-only"),
+      false,
+    );
     f.click("A");
     assert.equal(f.dom.window.document.querySelector("[data-photo-status]").textContent, "");
     f.requests[1].resolve(results("recovered"));
     await tick();
     assert.equal(f.text(), "recovered");
-    assert.equal(f.dom.window.document.querySelector("[data-photo-status]").textContent, "");
+    assert.equal(
+      f.dom.window.document.querySelector("[data-photo-status]").textContent,
+      "Selected A",
+    );
     f.dom.window.close();
   }
 });
@@ -361,6 +430,8 @@ void test("后退恢复URL对应的分组，不增加历史记录；修饰键保
   assert.equal(f.text(), "all");
   assert.equal(f.dom.window.history.length, length);
   assert.equal(f.link("All").getAttribute("aria-current"), "page");
+  assert.equal(f.dom.window.document.querySelector("[role=status]").textContent, "");
+  assert.equal(f.dom.window.document.querySelector("[data-navigation-enter]"), null);
   const event = new f.dom.window.MouseEvent("click", {
     bubbles: true,
     cancelable: true,
@@ -371,6 +442,24 @@ void test("后退恢复URL对应的分组，不增加历史记录；修饰键保
   f.link("B").dispatchEvent(event);
   assert.equal(f.requests.length, 2);
   f.dom.window.close();
+});
+
+void test("跨到主页时取消在途分组，图库卸载后不响应其它条目的后退", async () => {
+  const f = fixture();
+  f.click("A");
+  const { window } = f.dom;
+  window.history.replaceState(null, "", "/home");
+  window.dispatchEvent(new window.PopStateEvent("popstate"));
+  assert.equal(f.requests[0].signal.aborted, true);
+  f.lifecycle.abort();
+  f.requests[0].resolve(results("late"));
+  await tick();
+  assert.equal(f.text(), "initial");
+  assert.deepEqual(f.renderedUrls, []);
+  window.history.replaceState(null, "", "/photos?group=b");
+  window.dispatchEvent(new window.PopStateEvent("popstate"));
+  assert.equal(f.requests.length, 1);
+  window.close();
 });
 
 const photoData = stripTypeScriptTypes(

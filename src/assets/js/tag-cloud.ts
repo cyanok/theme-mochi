@@ -1,4 +1,4 @@
-export function initTagCloud() {
+export function initTagCloud(signal?: AbortSignal) {
   const tagCloud = document.querySelector<HTMLElement>("[data-tag-cloud]");
   const tagToggle = document.querySelector<HTMLButtonElement>("[data-tag-toggle]");
   if (tagCloud && tagToggle) {
@@ -30,11 +30,13 @@ export function initTagCloud() {
       applyTags();
     });
     let lastWidth = 0;
-    new ResizeObserver(([entry]) => {
+    const observer = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width === lastWidth) return;
       lastWidth = entry.contentRect.width;
       measureTags();
-    }).observe(tagCloud);
+    });
+    observer.observe(tagCloud);
+    signal?.addEventListener("abort", () => observer.disconnect(), { once: true });
     void document.fonts.ready.then(measureTags);
   }
 }

@@ -37,7 +37,7 @@
     border-color var(--motion-fast),
     box-shadow var(--motion-fast);
 }
-.compact-post:is(:hover, :focus-visible) {
+.compact-post:is(:hover, :focus-visible):not([data-reading-return-focus]) {
   border-color: var(--color-accent);
   box-shadow: var(--shadow-popover);
 }

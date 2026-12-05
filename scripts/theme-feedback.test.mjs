@@ -261,7 +261,9 @@ function messageFixture({
   const requests = [];
   window.fetch = (url, options) =>
     new Promise((resolve, reject) => requests.push({ url, options, resolve, reject }));
+  const page = new window.AbortController();
   Object.assign(window, {
+    onPageMount: (mount) => mount(page.signal),
     MessageFeed,
     messagePaper,
     initMasonry() {},
@@ -279,6 +281,9 @@ function messageFixture({
     timers,
     define,
     find,
+    leave() {
+      page.abort();
+    },
     fire(delay) {
       for (const [fn, value] of timers)
         if (value === delay) {
@@ -351,16 +356,21 @@ void test("历史范围逐批恢复，首批不等待后页；失败保留内容
 
 void test("恢复取消及离开页面丢弃迟到响应；数据提前结束收缩范围，其他关联对象不恢复", async () => {
   const state = { mochiMessageProgress: { scope: "/message:page", depth: 4 } };
-  for (const cancel of [true, false]) {
+  for (const action of ["cancel", "pagehide", "leave"]) {
     const f = messageFixture({ historyState: state });
     await f.respond(0, [note("a")], true);
-    if (cancel) f.find("cancel-restore").click();
-    else f.event("pagehide");
+    if (action === "cancel") f.find("cancel-restore").click();
+    else if (action === "pagehide") f.event("pagehide");
+    else {
+      f.leave();
+      f.event("halo:comment:created");
+      f.event("halo:comment-reply:created");
+    }
     assert.equal(f.requests[1].options.signal.aborted, true);
     await f.respond(1, [note("late")], true);
     assert.equal(f.find("wall").children.length, 1);
     assert.equal(f.requests.length, 2);
-    if (cancel) {
+    if (action === "cancel") {
       assert.equal(f.window.history.state.mochiMessageProgress.depth, 1);
       f.find("more").click();
       assert.equal(f.requests[2].url.searchParams.get("page"), "2");
@@ -535,7 +545,7 @@ void test("原生回复事件校正公开总数；返回页面刷新不依赖组
 
 function linkFixture(search = "") {
   const dom = new JSDOM(
-    `<button data-open-link-application>申请</button>
+    `<main class="links-page"><button data-open-link-application>申请</button>
     <dialog id="link-application-dialog" autofocus data-test-modal></dialog>
     <section data-link-panel><h2>申请友链</h2><button data-close-link-application>关闭</button>
       <div data-link-application data-success="申请已提交，等待审核" data-error="提交失败" data-captcha-error="验证码错误" data-sending="正在提交">
@@ -545,7 +555,7 @@ function linkFixture(search = "") {
         </form>
       </div>
       <button type="submit" form="link-application-form">提交</button>
-    </section><footer><div class="footer-base"></div></footer>`,
+    </section></main><footer><div class="footer-base"></div></footer>`,
     { url: `https://mochi.test/links${search}`, runScripts: "outside-only" },
   );
   const { window } = dom;
@@ -556,6 +566,7 @@ function linkFixture(search = "") {
   let footerStart = 780;
   let footerRight = 160;
   let contentResized;
+  let observerDisconnected = false;
   Object.defineProperties(document.documentElement, {
     clientHeight: { get: () => viewportHeight },
     scrollHeight: { get: () => pageHeight },
@@ -574,6 +585,9 @@ function linkFixture(search = "") {
       contentResized = callback;
     }
     observe() {}
+    disconnect() {
+      observerDisconnected = true;
+    }
   };
   const dialog = document.querySelector("dialog");
   dialog.showModal = () => {
@@ -602,6 +616,8 @@ function linkFixture(search = "") {
   window.URL.revokeObjectURL = () => {};
   window.showToast = showToast;
   window.soundConfirmation = soundConfirmation;
+  const visit = new window.AbortController();
+  window.onPageMount = (mount) => mount(visit.signal);
   vm.runInContext(linksSource, dom.getInternalVMContext());
   const form = document.querySelector("form");
   const submit = document.querySelector('[type="submit"]');
@@ -614,6 +630,13 @@ function linkFixture(search = "") {
     form,
     submit,
     requests,
+    get observerDisconnected() {
+      return observerDisconnected;
+    },
+    leave() {
+      visit.abort();
+      document.querySelector(".links-page").remove();
+    },
     resizeViewport(height) {
       viewportHeight = height;
       window.dispatchEvent(new window.Event("resize"));
@@ -636,6 +659,29 @@ function linkFixture(search = "") {
     },
   };
 }
+
+void test("友链申请提交期间离开会解除滚动锁，迟到的结果不显示或刷新验证码", async () => {
+  const f = linkFixture();
+  try {
+    f.document.querySelector("[data-open-link-application]").click();
+    f.result("delayed");
+    f.send();
+    assert.equal(f.dialog.open, true);
+    assert.equal(f.document.documentElement.classList.contains("link-dialog-open"), true);
+    f.leave();
+    assert.equal(f.dialog.open, false);
+    assert.equal(f.document.documentElement.classList.contains("link-dialog-open"), false);
+    assert.equal(f.observerDisconnected, true);
+    f.finish();
+    await tick();
+    f.toast.frame();
+    assert.equal(f.toast.host.hidden, true);
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.requests[0].options.method, "POST");
+  } finally {
+    f.window.close();
+  }
+});
 
 void test("友链申请例外覆盖仍可少量滚动的短页，并计算版权区占用空间", () => {
   const f = linkFixture();
@@ -730,15 +776,15 @@ void test("友链原生成功重定向和弹窗关闭后的迟到成功都不抢
 });
 
 function momentFixture(alreadyLiked = false) {
-  const dom = new JSDOM(
-    `<article class="moment-card"><button data-upvote="moment-1" data-liked="已赞" data-success="点赞成功" data-repeated="你已经点过赞了" data-error="点赞失败，请重试"><span data-like-label>点赞</span><span data-like-count>2</span></button></article>`,
-    { url: "https://mochi.test/moments", runScripts: "outside-only" },
-  );
+  const markup = `<section class="moments-page"><div class="moments-feed"><article class="moment-card"><button data-upvote="moment-1" data-liked="已赞" data-success="点赞成功" data-repeated="你已经点过赞了" data-error="点赞失败，请重试"><span data-like-label>点赞</span><span data-like-count>2</span></button></article></div></section>`;
+  const dom = new JSDOM(markup, { url: "https://mochi.test/moments", runScripts: "outside-only" });
   const { window } = dom;
   if (alreadyLiked) window.localStorage.setItem("mochi.moment-upvote.moment-1", "1");
   const toast = mountToasts(window);
   let attempt = 0;
   let finish;
+  let mount;
+  let scope = new window.AbortController();
   window.fetch = async () => {
     attempt++;
     return new Promise((resolve) => {
@@ -750,6 +796,10 @@ function momentFixture(alreadyLiked = false) {
     prepareMomentMedia() {},
     initContentImages() {},
     formatMomentTime() {},
+    onPageMount(callback) {
+      mount = callback;
+      callback(scope.signal);
+    },
     createSoundPlayer: () => () => {},
   });
   vm.runInContext(momentsSource, dom.getInternalVMContext());
@@ -761,6 +811,17 @@ function momentFixture(alreadyLiked = false) {
     button,
     attempts: () => attempt,
     finish: (result) => finish(result),
+    leave: () => {
+      scope.abort();
+      window.document.querySelector(".moments-page").remove();
+      scope = new window.AbortController();
+      mount(scope.signal);
+    },
+    reopen: () => {
+      window.document.body.insertAdjacentHTML("beforeend", markup);
+      mount(scope.signal);
+      return window.document.querySelector("[data-upvote]");
+    },
   };
 }
 
@@ -794,6 +855,24 @@ void test("瞬间点赞成功、重复及失败使用 Toast，忙碌阻止并发
   assert.equal(toast.message.textContent, "你已经点过赞了");
   assert.equal(button.querySelector("[data-like-count]").textContent, "3");
   assert.equal(attempts(), 2);
+  dom.window.close();
+});
+
+void test("离开瞬间时将已提交点赞的结果同步到重新挂载的列表", async () => {
+  const { dom, button, toast, attempts, finish, leave, reopen } = momentFixture();
+  button.click();
+  leave();
+  const reopened = reopen();
+  reopened.click();
+  assert.equal(attempts(), 1);
+  assert.equal(reopened.getAttribute("aria-busy"), "true");
+  finish({ ok: true });
+  await tick();
+  toast.frame();
+  assert.equal(toast.host.hidden, true);
+  assert.equal(reopened.getAttribute("aria-pressed"), "true");
+  assert.equal(reopened.getAttribute("aria-busy"), "false");
+  assert.equal(reopened.querySelector("[data-like-count]").textContent, "3");
   dom.window.close();
 });
 

@@ -26,9 +26,15 @@ const drawerSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/reading-drawer.ts", import.meta.url), "utf8"),
 ).replace('"./sheet-scrollbar"', JSON.stringify(scrollbarModule));
 const drawerModule = `data:text/javascript,${encodeURIComponent(drawerSource)}`;
+const navigationMotionSource = stripTypeScriptTypes(
+  await readFile(new URL("../src/assets/js/navigation-motion.ts", import.meta.url), "utf8"),
+);
+const navigationMotionModule = `data:text/javascript,${encodeURIComponent(navigationMotionSource)}`;
 const readingSource = stripTypeScriptTypes(
   await readFile(new URL("../src/assets/js/reading.ts", import.meta.url), "utf8"),
-).replace('"./reading-drawer"', JSON.stringify(drawerModule));
+)
+  .replace('"./reading-drawer"', JSON.stringify(drawerModule))
+  .replace('"./navigation-motion"', JSON.stringify(navigationMotionModule));
 const { followAnchor, initReading } = await import(
   `data:text/javascript,${encodeURIComponent(readingSource)}`
 );
@@ -155,6 +161,26 @@ await test("分页跳转以共享Toast提示无效页码，编辑清除错误，
   assert.equal(f.field.inert, true);
 });
 
+await test("分页在视口内时可直接键入页码并回车，不抢其他控件的数字键", async (t) => {
+  const f = await paginationFixture(t);
+  const root = f.form.parentElement;
+  const key = (target, value) =>
+    target.dispatchEvent(
+      new f.window.KeyboardEvent("keydown", { key: value, bubbles: true, cancelable: true }),
+    );
+  root.getBoundingClientRect = () => ({ top: -50, bottom: -10 });
+  key(f.document.body, "3");
+  assert.equal(f.input.value, "");
+  root.getBoundingClientRect = () => ({ top: 80, bottom: 150 });
+  key(f.document.querySelector("#outside"), "3");
+  assert.equal(f.input.value, "");
+  key(f.document.body, "3");
+  assert.equal(f.document.activeElement, f.input);
+  assert.equal(f.input.value, "3");
+  key(f.input, "Enter");
+  assert.deepEqual(f.navigations, ["/moments/page/3?tag=a%2Fb"]);
+});
+
 await test("悬浮已展开的空页码一次提交即提示，无需先点击输入框", async (t) => {
   const f = await paginationFixture(t);
   f.form.dispatchEvent(new f.window.PointerEvent("pointerenter", { pointerType: "mouse" }));
@@ -258,7 +284,7 @@ async function countUpPage(
     : undefined;
   // The existing head bootstrap decides top reload before CountUp's first frame.
   window.requestAnimationFrame(() => {
-    if (enters) document.documentElement.classList.add("page-enter");
+    if (enters) document.documentElement.classList.add("count-up-entry");
   });
   window.eval(countUpScript);
   const flush = async () => {
@@ -731,7 +757,11 @@ await test("普通导航及顶部刷新有局部入场，恢复与锚点访问�
     const page = renderHead({ type, scroll, hash });
     page.paint();
     assert.equal(page.classes.has("js"), true);
-    assert.equal(page.classes.has("page-enter"), enters, JSON.stringify({ type, scroll, hash }));
+    assert.equal(
+      page.classes.has("count-up-entry"),
+      enters,
+      JSON.stringify({ type, scroll, hash }),
+    );
   }
 });
 
@@ -886,7 +916,7 @@ async function readingFixture(
     },
     cancelAnimationFrame: (id) => frames.delete(id),
   });
-  const dialog = document.querySelector("dialog");
+  const dialog = document.querySelector("#reading-dialog");
   const tools = document.querySelector("#reading-tools");
   const panels = document.querySelector(".reading-panels");
   const list = document.querySelector("[data-toc-list]");

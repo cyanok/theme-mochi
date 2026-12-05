@@ -75,23 +75,6 @@ main {
     margin-top: 1.5rem;
   }
 }
-.page-enter .page-header h1 {
-  animation: heading-in 400ms ease-out;
-}
-.page-enter .page-header p {
-  animation: heading-in 450ms ease-out;
-}
-@keyframes heading-in {
-  from {
-    opacity: 0.65;
-    transform: translateX(-0.75rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 :root[data-grid-background="false"] .grid-background::before {
   display: none;
 }

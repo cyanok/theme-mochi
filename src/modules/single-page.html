@@ -1,4 +1,8 @@
-<article th:fragment="page(about)" class="single-page">
+<article
+  th:fragment="page(about)"
+  class="single-page"
+  th:data-reading-page="${singlePage.spec.visible?.toString() == 'PUBLIC' and singlePage.spec.publish == true and singlePage.spec.deleted != true and singlePage.metadata.deletionTimestamp == null and singlePage.status.phase?.toString() == 'PUBLISHED' ? singlePage.metadata.name : null}"
+>
   <header class="page-header grid-background">
     <div class="content-container">
       <h1 th:text="${singlePage.spec.title}"></h1>
@@ -14,7 +18,7 @@
         <div
           id="article-content"
           class="prose"
-          th:data-content-preview="${not pluginFinder.available('PluginLightGallery')}"
+          data-content-preview="true"
           th:utext="${singlePage.content.content}"
         ></div>
       </div>

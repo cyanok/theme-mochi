@@ -6,6 +6,10 @@
   outline-offset: 4px;
   border-radius: 0.25rem;
 }
+/* History restoration preserves the tab position without a persistent focus ring. */
+:root [data-reading-return-focus]:focus {
+  outline: none;
+}
 :root[data-pointer-input]
   :is(#mc-open, [data-open-reading], [data-open-link-application], [data-open-share]):focus {
   outline: none;
@@ -26,7 +30,7 @@
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
-:is(h1, h2, h3, h4, h5, h6, #comments, #main-content) {
+:is(h1, h2, h3, h4, h5, h6, #comments, #main-content, [data-reading-list]) {
   scroll-margin-top: 6rem;
 }
 :root:not(.js) .enhanced-only {

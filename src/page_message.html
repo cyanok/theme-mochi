@@ -1,12 +1,16 @@
 <include src="layout.html">
   <template name="head">
     <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
-    <script type="module" src="/assets/js/message.ts"></script>
+    <th:block th:if="${pluginFinder.available('PluginCommentNext', '>=1.3.0')}">
+      <include src="reading-tracker.html" />
+    </th:block>
+    <link rel="stylesheet" href="/assets/css/pages/message.css" />
   </template>
   <article
     class="message-page"
     data-message-page
     th:with="commentNextAvailable=${pluginFinder.available('PluginCommentNext', '>=1.1.1')}"
+    th:data-reading-message="${singlePage.spec.visible?.toString() == 'PUBLIC' and singlePage.spec.publish == true and singlePage.spec.deleted != true and singlePage.metadata.deletionTimestamp == null and singlePage.status.phase?.toString() == 'PUBLISHED' and pluginFinder.available('PluginCommentNext', '>=1.3.0')} ? ${singlePage.metadata.name} : null"
     th:attr="data-subject-name=${singlePage.metadata.name},
       data-plugin-available=${commentNextAvailable},
       data-comment-enabled=${haloCommentEnabled},
@@ -104,6 +108,7 @@
     <a
       class="message-compose-trigger floating-button floating-auxiliary icon-button"
       href="#message-comments"
+      data-comment-jump
       th:if="${commentNextAvailable and haloCommentEnabled}"
       th:aria-label="#{message.compose}"
       th:title="#{message.compose}"
