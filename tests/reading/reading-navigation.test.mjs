@@ -4,8 +4,8 @@ import test from "node:test";
 
 import { JSDOM } from "jsdom";
 
-import { markReadingMenu } from "../src/assets/js/reading-menu.ts";
-import { canStartReading, prepareReadingPage } from "../src/assets/js/reading-response.ts";
+import { markReadingMenu } from "../../src/assets/js/reading-menu.ts";
+import { canStartReading, prepareReadingPage } from "../../src/assets/js/reading-response.ts";
 
 await test("主菜单按 Halo 路由接管阅读集合，保留插件页、外链和新窗口", () => {
   const dom = new JSDOM(
@@ -190,7 +190,7 @@ await test("定制统计、主体不一致与重复 tracker 交回整页加载",
 
 await test("直达只在 Halo 完成当前文章的首次计数后接管，列表可独立启动", async () => {
   const source = readFileSync(
-    new URL("../src/partials/reading-tracker.html", import.meta.url),
+    new URL("../../src/partials/reading-tracker.html", import.meta.url),
     "utf8",
   );
   const bootstrap = JSDOM.fragment(source).querySelector("script");

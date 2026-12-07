@@ -50,6 +50,8 @@
 | 发行检查或 CI/CD 接线      | 另运行 `pnpm test:release`                                                                                  |
 | 暂存检查或 hook 接线       | 另运行 `pnpm test:staged`                                                                                   |
 
+新增阅读、插件或主页回归测试时，将 `*.test.mjs` 放入 `tests/reading/`、`tests/plugins/` 或 `tests/showcase/` 对应目录。各组命令会递归发现测试文件，CI 沿用相同命令。
+
 `pnpm fix` 可修复格式和可自动处理的问题。静态检查不能替代真实页面验收。安装依赖时 `prepare` 配置提交 hook，先执行 `pnpm check:staged` 检查私有路径、生成产物及嵌套仓库，再运行 `vp staged`；路径检查不包含密钥内容扫描。依赖补丁的用途与升级要求见[补丁说明](../../../patches/README.md)。
 
 监听范围为 `src/`、`public/`、`ui-plugin/`（排除其 `dist/` 产物），以及根目录的 `theme.yaml`、`vite.config.ts`、`tsconfig.json` 和 `.env*`。修改范围外的配置依赖或安装、更新依赖后，重启 `pnpm dev`。

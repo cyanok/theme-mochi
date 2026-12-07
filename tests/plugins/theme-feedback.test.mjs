@@ -6,15 +6,15 @@ import vm from "node:vm";
 
 import { JSDOM } from "jsdom";
 
-import { createMessageRenderer } from "../src/assets/js/message-content.ts";
-import { MessageFeed, messagePaper } from "../src/assets/js/message-state.ts";
-import { soundConfirmation } from "../src/assets/js/sound.ts";
-import { showToast } from "../src/assets/js/toast.ts";
-import { mountToasts } from "./helpers/toast-fixture.mjs";
+import { createMessageRenderer } from "../../src/assets/js/message-content.ts";
+import { MessageFeed, messagePaper } from "../../src/assets/js/message-state.ts";
+import { soundConfirmation } from "../../src/assets/js/sound.ts";
+import { showToast } from "../../src/assets/js/toast.ts";
+import { mountToasts } from "../helpers/toast-fixture.mjs";
 
 const source = async (file) =>
   stripTypeScriptTypes(
-    await readFile(new URL(`../src/assets/js/${file}.ts`, import.meta.url), "utf8"),
+    await readFile(new URL(`../../src/assets/js/${file}.ts`, import.meta.url), "utf8"),
   )
     .replace(/^import .*;\n/gm, "")
     .replaceAll("export function", "function")
@@ -25,7 +25,7 @@ const messageSource = await source("message");
 const progressSource = await source("browse-progress");
 const soundSource = await source("sound");
 const messageTemplate = (
-  await readFile(new URL("../src/page_message.html", import.meta.url), "utf8")
+  await readFile(new URL("../../src/page_message.html", import.meta.url), "utf8")
 ).match(/<template data-message-card-template>[\s\S]*?<\/template>/)[0];
 const tick = () => new Promise(setImmediate);
 

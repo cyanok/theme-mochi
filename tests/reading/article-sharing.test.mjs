@@ -6,14 +6,14 @@ import vm from "node:vm";
 
 import { JSDOM } from "jsdom";
 
-import { articleShareUrl, socialShareUrl } from "../src/assets/js/share-links.ts";
-import { wrapPosterText } from "../src/assets/js/share-media.ts";
-import { soundConfirmation } from "../src/assets/js/sound.ts";
-import { showToast } from "../src/assets/js/toast.ts";
-import { mountToasts } from "./helpers/toast-fixture.mjs";
+import { articleShareUrl, socialShareUrl } from "../../src/assets/js/share-links.ts";
+import { wrapPosterText } from "../../src/assets/js/share-media.ts";
+import { soundConfirmation } from "../../src/assets/js/sound.ts";
+import { showToast } from "../../src/assets/js/toast.ts";
+import { mountToasts } from "../helpers/toast-fixture.mjs";
 
 const source = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/post-like.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/post-like.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*;\n/gm, "")
   .replace("export function", "function");
@@ -150,13 +150,13 @@ void test("海报长中英文和 emoji 按宽度截断，不超行或拆开码�
 });
 
 const dialogSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/article-share.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/article-share.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*;\n/gm, "")
   .replace("export function", "function")
   .replace('import("./share-media")', "Promise.resolve(testRenderer)");
 const dialogMarkup = await readFile(
-  new URL("../src/modules/article-share.html", import.meta.url),
+  new URL("../../src/modules/article-share.html", import.meta.url),
   "utf8",
 );
 function dialogFixture(renderer = {}) {

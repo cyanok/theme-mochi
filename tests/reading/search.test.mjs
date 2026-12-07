@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 
 const source = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/search.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/search.ts", import.meta.url), "utf8"),
 ).replaceAll("export function", "function");
 function fixture({ entry = true, available = true } = {}) {
   const dom = new JSDOM(

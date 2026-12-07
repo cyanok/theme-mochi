@@ -7,10 +7,10 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 import { parse } from "yaml";
 
-import { randomPost } from "../src/assets/js/random-post.ts";
-import { articleShareUrl } from "../src/assets/js/share-links.ts";
+import { randomPost } from "../../src/assets/js/random-post.ts";
+import { articleShareUrl } from "../../src/assets/js/share-links.ts";
 
-const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), "utf8");
 const markup = await read("src/modules/quick-actions.html");
 const source = stripTypeScriptTypes(await read("src/assets/js/quick-actions.ts"))
   .replace(/^import .*;\n/gm, "")
