@@ -236,6 +236,7 @@ if (document.querySelector("[data-photo-gallery]")) void import("./photos");
 if (document.querySelector(".moments-feed")) void import("./moments");
 if (document.querySelector(".links-page")) void import("./links");
 if (document.querySelector("[data-message-page]")) void import("./message");
+if (document.querySelector("[data-friend-feed]")) void import("./friend-feed");
 const untrackedPage = document.querySelector(
   "[data-reading-list], [data-reading-gallery], .links-page[data-reading-links]",
 );
@@ -243,7 +244,7 @@ if (
   window.top === window &&
   (untrackedPage ||
     document.querySelector(
-      ".post-page[data-reader-post], .single-page[data-reading-page], [data-reading-home], [data-message-page][data-reading-message]",
+      ".post-page[data-reader-post], [data-reading-page], [data-reading-home], [data-message-page][data-reading-message]",
     ))
 ) {
   // After Back rebuilds a pushed page, a second Back can change its URL

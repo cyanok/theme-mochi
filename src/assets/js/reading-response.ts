@@ -85,7 +85,7 @@ function readingPage(page: Document): {
   comments?: OfficialComments;
 } | null {
   const article = page.querySelector<HTMLElement>(".post-page[data-reader-post]");
-  const singlePage = page.querySelector<HTMLElement>(".single-page[data-reading-page]");
+  const singlePage = page.querySelector<HTMLElement>("[data-reading-page]");
   const resourceName = article?.dataset.readerPost ?? singlePage?.dataset.readingPage;
   const home = page.querySelector<HTMLElement>("[data-reading-home]");
   const message = page.querySelector<HTMLElement>("[data-reading-message][data-message-page]");

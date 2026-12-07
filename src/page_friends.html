@@ -1,0 +1,101 @@
+<include src="layout.html">
+  <template name="head">
+    <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
+    <include src="reading-tracker.html" />
+    <link rel="stylesheet" href="/assets/css/pages/friend-feed.css" />
+  </template>
+  <section
+    class="friends-page"
+    th:data-reading-page="${singlePage.spec.visible?.toString() == 'PUBLIC' and singlePage.spec.publish == true and singlePage.spec.deleted != true and singlePage.metadata.deletionTimestamp == null and singlePage.status.phase?.toString() == 'PUBLISHED' ? singlePage.metadata.name : null}"
+  >
+    <header class="page-header grid-background">
+      <div class="content-container">
+        <h1 th:text="${singlePage.spec.title}"></h1>
+        <p
+          th:text="${#strings.isEmpty(singlePage.status.excerpt)} ? #{friends.intro} : ${singlePage.status.excerpt}"
+        ></p>
+      </div>
+    </header>
+    <div
+      class="content-container"
+      th:with="available=${pluginFinder.available('PluginLinks', '>=2.5.0')}"
+    >
+      <p class="friend-feed-empty" th:unless="${available}" th:text="#{friends.closed}"></p>
+      <div th:if="${available}" th:with="feed=${linkFeedFinder.list({limit:12})}">
+        <div
+          class="friend-feed"
+          data-friend-feed
+          th:with="days=${feed.items.![#temporals.format(publishedAt, 'yyyy-MM-dd')]}, groups=${#lists.isEmpty(days) ? null : linkFinder.groupBy()}, sites=${groups == null ? null : groups.![links.![{name: metadata.name, label: spec.displayName}]]}"
+          th:data-time-zone="${#lists.isEmpty(days) ? null : #temporals.format(feed.items[0].publishedAt, 'VV')}"
+          th:data-next-date="${feed.hasNext ? feed.nextBeforePublishedAt : null}"
+          th:data-next-id="${feed.hasNext ? feed.nextBeforeId : null}"
+          th:data-closed="#{friends.closed}"
+          th:data-empty="#{friends.empty}"
+          th:data-untitled="#{friends.untitled}"
+          th:data-source="#{friends.source}"
+          th:data-loading="#{plugins.loading}"
+          th:data-error="#{plugins.loadError}"
+          th:data-retry="#{plugins.retry}"
+        >
+          <p
+            class="friend-feed-empty"
+            data-feed-notice
+            role="status"
+            th:hidden="${not #lists.isEmpty(days)}"
+            th:text="#{friends.unavailable}"
+          ></p>
+          <div data-feed-days>
+            <th:block th:each="day, pos : ${days}">
+              <section
+                class="feed-day"
+                th:if="${pos.first or days[pos.index - 1] != day}"
+                th:data-day="${day}"
+              >
+                <h2 class="feed-date">
+                  <time
+                    th:datetime="${day}"
+                    th:text="${#temporals.format(feed.items[pos.index].publishedAt, day.startsWith(#temporals.format(#temporals.createNow(), 'yyyy')) ? #messages.msg('friends.date') : #messages.msg('friends.fullDate'))}"
+                  ></time>
+                </h2>
+                <div class="feed-entries">
+                  <th:block
+                    th:each="item : ${feed.items.?[#temporals.format(publishedAt, 'yyyy-MM-dd') == #vars.day]}"
+                    th:with="siteName=${sites.![#this.^[name == #vars.item.linkName]].^[#this != null]?.get('label')},
+                      siteUrl=${item.authorUrl ?: item.url}, host=${siteUrl != null and siteUrl.matches('(?i)^https?://.+') ? siteUrl.replaceFirst('(?i)^https?://([^/?#]+).*', '$1') : null}"
+                  >
+                    <th:block
+                      th:replace="~{modules/friend-feed :: entry(${item}, ${siteName ?: host})}"
+                    />
+                  </th:block>
+                </div>
+              </section>
+            </th:block>
+          </div>
+          <th:block th:if="${feed.hasNext}">
+            <template data-feed-entry-template>
+              <article th:replace="~{modules/friend-feed :: entry(${null}, ${null})}"></article>
+            </template>
+            <template data-feed-sites
+              ><th:block th:each="group : ${sites}"
+                ><span
+                  th:each="site : ${group}"
+                  th:data-site="${site.name}"
+                  th:text="${site.label}"
+                ></span></th:block
+            ></template>
+          </th:block>
+          <div class="feed-controls">
+            <button
+              class="button"
+              type="button"
+              data-feed-more
+              hidden
+              th:text="#{friends.more}"
+            ></button>
+            <p role="status" data-feed-status></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</include>

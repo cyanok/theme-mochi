@@ -90,7 +90,7 @@ Mochi 为喜欢写文章、记技术笔记和分享生活的人而设计。希�
 | -------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | 站内搜索       | [搜索组件](https://www.halo.run/store/apps/app-DlacW)                                                                  | —                                                                   |
 | 文章和页面评论 | [评论组件](https://www.halo.run/store/apps/app-YXyaD) 或 [评论组件 Next](https://www.halo.run/store/apps/app-p8xona4f) | 开启全站及对应内容的评论                                            |
-| 友链           | [链接管理](https://www.halo.run/store/apps/app-hfbQg)                                                                  | —                                                                   |
+| 友链与朋友圈   | [链接管理](https://www.halo.run/store/apps/app-hfbQg)                                                                  | 朋友圈需要 2.5.0 或更高版本，开启公开 RSS 动态并发布同名模板的页面  |
 | 瞬间           | [瞬间插件](https://www.halo.run/store/apps/app-SnwWD)                                                                  | 个人主页的最近瞬间需要 1.19.0 或更高版本                            |
 | 图库           | [图库插件](https://www.halo.run/store/apps/app-BmQJW)                                                                  | 个人主页的精选照片需要 2.1.2 或更高版本                             |
 | 留言便签墙     | [评论组件 Next](https://www.halo.run/store/apps/app-p8xona4f)                                                          | 需要 1.1.1 或更高版本；创建使用「留言页」模板的公开页面，并允许评论 |
