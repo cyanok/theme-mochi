@@ -2,6 +2,8 @@ apiVersion: theme.halo.run/v1alpha1
 kind: Theme
 metadata:
   name: theme-mochi
+  annotations:
+    store.halo.run/recommended-apps: '["app-DlacW", "app-hfbQg", "app-SnwWD", "app-BmQJW", "app-p8xona4f"]'
 spec:
   displayName: Mochi
   author:
