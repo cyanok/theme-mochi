@@ -6,8 +6,8 @@ import vm from "node:vm";
 
 import { JSDOM } from "jsdom";
 
-import { initImageGlow, initProse } from "../src/assets/js/prose.ts";
-import { hasLightGallery } from "../src/assets/js/reading-response.ts";
+import { initImageGlow, initProse } from "../../src/assets/js/prose.ts";
+import { hasLightGallery } from "../../src/assets/js/reading-response.ts";
 
 await test("两种正文任务列表保留状态并禁用操作，普通表单复选框保持可用", () => {
   const { window } = new JSDOM(`
@@ -101,7 +101,7 @@ await test("正文脚注修正双前缀锚点并保留每个引用，普通片�
 });
 
 const previewSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/content-images.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/content-images.ts", import.meta.url), "utf8"),
 )
   .replace('import { hasLightGallery } from "./reading-response";', "")
   .replaceAll("export function", "function")

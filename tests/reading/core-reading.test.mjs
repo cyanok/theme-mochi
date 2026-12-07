@@ -4,34 +4,34 @@ import { stripTypeScriptTypes } from "node:module";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { initAppearance } from "../src/assets/js/appearance.ts";
-import { initFloatingTools } from "../src/assets/js/floating-tools.ts";
-import { initNavigation } from "../src/assets/js/navigation.ts";
-import { initPageGeometry } from "../src/assets/js/page-geometry.ts";
-import { canAccessConsole } from "../src/assets/js/permissions.ts";
-import { showToast } from "../src/assets/js/toast.ts";
-import { mountToasts } from "./helpers/toast-fixture.mjs";
+import { initAppearance } from "../../src/assets/js/appearance.ts";
+import { initFloatingTools } from "../../src/assets/js/floating-tools.ts";
+import { initNavigation } from "../../src/assets/js/navigation.ts";
+import { initPageGeometry } from "../../src/assets/js/page-geometry.ts";
+import { canAccessConsole } from "../../src/assets/js/permissions.ts";
+import { showToast } from "../../src/assets/js/toast.ts";
+import { mountToasts } from "../helpers/toast-fixture.mjs";
 
 const paginationSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/pagination.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/pagination.ts", import.meta.url), "utf8"),
 ).replace(/^import .*;\n/gm, "");
 const { paginationTarget } = await import(
   `data:text/javascript,${encodeURIComponent(paginationSource)}`
 );
 const scrollbarSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/sheet-scrollbar.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/sheet-scrollbar.ts", import.meta.url), "utf8"),
 );
 const scrollbarModule = `data:text/javascript,${encodeURIComponent(scrollbarSource)}`;
 const drawerSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/reading-drawer.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/reading-drawer.ts", import.meta.url), "utf8"),
 ).replace('"./sheet-scrollbar"', JSON.stringify(scrollbarModule));
 const drawerModule = `data:text/javascript,${encodeURIComponent(drawerSource)}`;
 const navigationMotionSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/navigation-motion.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/navigation-motion.ts", import.meta.url), "utf8"),
 );
 const navigationMotionModule = `data:text/javascript,${encodeURIComponent(navigationMotionSource)}`;
 const readingSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/reading.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/reading.ts", import.meta.url), "utf8"),
 )
   .replace('"./reading-drawer"', JSON.stringify(drawerModule))
   .replace('"./navigation-motion"', JSON.stringify(navigationMotionModule));
@@ -39,10 +39,10 @@ const { followAnchor, initReading } = await import(
   `data:text/javascript,${encodeURIComponent(readingSource)}`
 );
 
-const head = await readFile(new URL("../src/partials/head.html", import.meta.url), "utf8");
+const head = await readFile(new URL("../../src/partials/head.html", import.meta.url), "utf8");
 const bootstrap = head.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
 const countUpScript = (
-  await readFile(new URL("../src/partials/count-up.html", import.meta.url), "utf8")
+  await readFile(new URL("../../src/partials/count-up.html", import.meta.url), "utf8")
 ).match(/<script>([\s\S]*?)<\/script>/)[1];
 
 await test("分页跳转拒绝无效输入，原样保留 Halo 路径和查询", () => {
@@ -542,7 +542,10 @@ await test("相交回调晚于当前帧时间戳时计数保持0，不产生负�
 
 await test("目录正常初始化不显示无脚本提示，只有完成扫描且无标题才显示空状态", async (t) => {
   const { JSDOM } = await import("jsdom");
-  const template = await readFile(new URL("../src/modules/reading.html", import.meta.url), "utf8");
+  const template = await readFile(
+    new URL("../../src/modules/reading.html", import.meta.url),
+    "utf8",
+  );
   const dom = new JSDOM(`<article id="article-content"><h2>已有标题</h2></article>${template}`, {
     runScripts: "outside-only",
   });
@@ -734,7 +737,7 @@ await test("Console 入口保持 Halo 的超级角色与多角色判据", () => 
 });
 
 await test("运行天数覆盖闰日、未来日期和非法日期", async () => {
-  const { runningDays } = await import("../src/assets/js/site-days.ts");
+  const { runningDays } = await import("../../src/assets/js/site-days.ts");
   const today = new Date(2024, 2, 1);
   assert.equal(runningDays("2024-02-28", today), 2);
   assert.equal(runningDays("2024-03-01", today), 0);
@@ -884,7 +887,10 @@ async function readingFixture(
   } = {},
 ) {
   const { JSDOM } = await import("jsdom");
-  const template = await readFile(new URL("../src/modules/reading.html", import.meta.url), "utf8");
+  const template = await readFile(
+    new URL("../../src/modules/reading.html", import.meta.url),
+    "utf8",
+  );
   const dom = new JSDOM(`<article id="article-content">${headingsHtml}</article>${template}`, {
     url: "https://mochi.test/article",
   });
@@ -1727,7 +1733,7 @@ await test("桌面账号菜单支持悬浮和触屏，内部焦点保留，跨�
 
 void test("按正文长度累计前台阅读时间，直接落在长文尾部不算读完", async () => {
   const { readingDelay, visibleReading } =
-    await import("../src/assets/js/control-center/reading-policy.js");
+    await import("../../src/assets/js/control-center/reading-policy.js");
   assert.equal(readingDelay(" 记录 🌱 "), 2000);
   assert.equal(readingDelay("字".repeat(180)), 2000);
   assert.equal(readingDelay("字".repeat(181)), 3000);
@@ -1744,7 +1750,7 @@ void test("按正文长度累计前台阅读时间，直接落在长文尾部不
 
 void test("同名的文章、瞬间和独立页按完整评论对象区分，并进入各自的讨论", async () => {
   const { subject, visibleComment, commentPath } =
-    await import("../src/assets/js/control-center/comment-source.js");
+    await import("../../src/assets/js/control-center/comment-source.js");
   for (const [kind, path, group, resource] of [
     ["post", "/archives/note", "content.halo.run", "Post"],
     ["moment", "/moments#note", "moment.halo.run", "Moment"],
@@ -1784,7 +1790,7 @@ void test("同名的文章、瞬间和独立页按完整评论对象区分，并
 
 void test("全站动态遵循站点评论开关，在禁评主页仍能读取其他公开讨论", async () => {
   const { siteDiscussionAvailable } =
-    await import("../src/assets/js/control-center/comment-source.js");
+    await import("../../src/assets/js/control-center/comment-source.js");
   const neverCheck = () => assert.fail("已有站点判据时不请求归档");
   assert.equal(
     await siteDiscussionAvailable({ comments: "false", commentNext: "true" }, neverCheck),

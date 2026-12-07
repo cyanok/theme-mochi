@@ -11,7 +11,7 @@ for (const key of ["window", "document", "Element", "SVGElement"])
 const { createApp, nextTick } = await import("vue");
 const { consoleApiClient } = await import("@halo-dev/api-client");
 const { default: SettingsAccent, savedAccent } =
-  await import("../ui-plugin/src/settings-accent.ts");
+  await import("../../ui-plugin/src/settings-accent.ts");
 const api = consoleApiClient.theme.theme;
 const flush = async () => {
   await new Promise((resolve) => setImmediate(resolve));

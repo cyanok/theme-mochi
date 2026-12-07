@@ -7,19 +7,19 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
 const navigation = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/photo-navigation.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/photo-navigation.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .+;\r?\n/gm, "")
   .replace("export function", "function");
 const navigationMotion = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/navigation-motion.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/navigation-motion.ts", import.meta.url), "utf8"),
 ).replaceAll("export function", "function");
 const tick = () => new Promise(setImmediate);
 const progressSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/browse-progress.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/browse-progress.ts", import.meta.url), "utf8"),
 ).replaceAll("export function", "function");
 const pagingSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/paged-list.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/paged-list.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .+;\r?\n/gm, "")
   .replaceAll("export function", "function");
@@ -161,7 +161,7 @@ void test("恢复只在完成后按稳定ID定位一次；主动滚动意图与�
 });
 
 void test("刷新时只恢复同一展示 URL 的实测尺寸，不使用原图尺寸或改写其他历史字段", async () => {
-  const template = await readFile(new URL("../src/photos.html", import.meta.url), "utf8");
+  const template = await readFile(new URL("../../src/photos.html", import.meta.url), "utf8");
   const bootstrap = template.match(/<script>([\s\S]*?)<\/script>/)[1];
   const dom = new JSDOM(
     '<img src="/known.jpg" data-photo-image><img src="/crop.jpg" data-photo-image>',
@@ -193,7 +193,7 @@ void test("切组复用同一展示图片的实际尺寸，未知封面不套用
     runScripts: "outside-only",
   });
   const source = stripTypeScriptTypes(
-    await readFile(new URL("../src/assets/js/photos.ts", import.meta.url), "utf8"),
+    await readFile(new URL("../../src/assets/js/photos.ts", import.meta.url), "utf8"),
   )
     .replace(/^import .+;\r?\n/gm, "")
     .split("onPageMount(")[0];
@@ -463,18 +463,18 @@ void test("跨到主页时取消在途分组，图库卸载后不响应其它条
 });
 
 const photoData = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/photo-data.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/photo-data.ts", import.meta.url), "utf8"),
 ).replaceAll("export async function", "async function");
 const photoLightbox = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/photo-lightbox.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/photo-lightbox.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .+;\r?\n/gm, "")
   .replace("export function", "function");
 const imageThumbnails = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/image-thumbnails.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/image-thumbnails.ts", import.meta.url), "utf8"),
 ).replaceAll("export function", "function");
 const imageViewer = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/image-viewer.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/image-viewer.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .+;\r?\n/gm, "")
   .replace(/^export \{.+;\r?\n/gm, "")

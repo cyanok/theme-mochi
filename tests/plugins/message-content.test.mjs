@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 import { JSDOM } from "jsdom";
 
-import { createMessageRenderer } from "../src/assets/js/message-content.ts";
+import { createMessageRenderer } from "../../src/assets/js/message-content.ts";
 
 function fixture() {
   const dom = new JSDOM("<!doctype html><article><div class='halo-richtext'></div></article>", {
@@ -150,7 +150,7 @@ void test("失败图片仍可用键盘打开预览、读取错误及原图入口
     dialog.dispatchEvent(new window.Event("close"));
   };
   const source = stripTypeScriptTypes(
-    await readFile(new URL("../src/assets/js/message-images.ts", import.meta.url), "utf8"),
+    await readFile(new URL("../../src/assets/js/message-images.ts", import.meta.url), "utf8"),
   ).replaceAll("export function", "function");
   const init = vm.runInNewContext(`${source}\ninitMessageImages`, {
     window,

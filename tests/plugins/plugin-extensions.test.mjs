@@ -7,7 +7,7 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
 const source = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/paged-list.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/paged-list.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .+;\r?\n/gm, "")
   .replaceAll("export function", "function");
@@ -181,7 +181,7 @@ void test("缺少观察器时保留CSS多列，缺少边框数据时仍批量测
 });
 
 const timeSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/moment-time.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/moment-time.ts", import.meta.url), "utf8"),
 ).replaceAll("export function", "function");
 const formatMomentTime = vm.runInNewContext(`${timeSource}\nformatMomentTime;`, { Intl, Date });
 
@@ -480,7 +480,7 @@ void test("手动加载只显示追加入口，不观察滚动，点击追加并
 });
 
 const messageSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/message-state.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/message-state.ts", import.meta.url), "utf8"),
 )
   .replaceAll("export function", "function")
   .replaceAll("export class", "class");

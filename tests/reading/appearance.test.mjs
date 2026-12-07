@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 
 const source = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/appearance.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/appearance.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*;\n/gm, "")
   .replace("export function", "function");
@@ -131,15 +131,15 @@ void test("站长减少装饰动效时明暗立即切换，仍保存偏好并提
 });
 
 const preferences = (
-  await readFile(new URL("../src/partials/preferences.html", import.meta.url), "utf8")
+  await readFile(new URL("../../src/partials/preferences.html", import.meta.url), "utf8")
 ).match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
 const pickerSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/accent-picker.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/accent-picker.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*;\n/gm, "")
   .replace("export function", "function");
 const pickerMarkup = await readFile(
-  new URL("../src/modules/home-palette.html", import.meta.url),
+  new URL("../../src/modules/home-palette.html", import.meta.url),
   "utf8",
 );
 function preferenceFixture(values = {}, { saved, blocked = false } = {}) {

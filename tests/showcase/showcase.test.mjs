@@ -13,7 +13,7 @@ import {
   statisticsUrl,
   statisticsWindow,
   writingMonths,
-} from "../src/assets/js/post-statistics.ts";
+} from "../../src/assets/js/post-statistics.ts";
 
 async function homePhotoFixture(
   t,
@@ -21,7 +21,7 @@ async function homePhotoFixture(
   { previousPreview, navigation = "back_forward", navigationKey, layout, restoreOnSwap } = {},
 ) {
   const dom = new JSDOM(
-    await readFile(new URL("../src/modules/home-photos.html", import.meta.url), "utf8"),
+    await readFile(new URL("../../src/modules/home-photos.html", import.meta.url), "utf8"),
     { url: "https://mochi.test/home", runScripts: "outside-only" },
   );
   t.after(() => dom.window.close());
@@ -81,7 +81,7 @@ async function homePhotoFixture(
     },
   };
   const source = stripTypeScriptTypes(
-    await readFile(new URL("../src/assets/js/home-photos.ts", import.meta.url), "utf8"),
+    await readFile(new URL("../../src/assets/js/home-photos.ts", import.meta.url), "utf8"),
   )
     .replaceAll("export ", "")
     .replace('import("./image-viewer")', "Promise.resolve(window.viewerModule)");
@@ -486,7 +486,7 @@ void test("错误 HTTP 或不完整分页响应不会当成零文章", async (t)
 });
 
 void test("导航认证在弹窗切换原生表单，仅收到原文登录态后刷新", async (t) => {
-  const shell = await readFile(new URL("../src/modules/shell.html", import.meta.url), "utf8");
+  const shell = await readFile(new URL("../../src/modules/shell.html", import.meta.url), "utf8");
   const fragments = JSDOM.fragment(shell);
   // Thymeleaf's `shell :: header` also matches literal header elements.
   assert.deepEqual(
@@ -517,7 +517,7 @@ void test("导航认证在弹窗切换原生表单，仅收到原文登录态后
   const link = w.document.querySelector("[data-auth-entry]");
   link.getClientRects = () => [new w.DOMRect(0, 0, 40, 40)];
   const source = await readFile(
-    new URL("../src/assets/js/login-dialog.ts", import.meta.url),
+    new URL("../../src/assets/js/login-dialog.ts", import.meta.url),
     "utf8",
   );
   let refreshes = 0;
@@ -679,7 +679,7 @@ void test("导航认证在弹窗切换原生表单，仅收到原文登录态后
 });
 
 void test("共享入口不加载展示用三维模型", async () => {
-  const common = await readFile(new URL("../src/assets/js/main.ts", import.meta.url), "utf8");
+  const common = await readFile(new URL("../../src/assets/js/main.ts", import.meta.url), "utf8");
   assert.doesNotMatch(common, /import\(.*(?:model|three)|from ["']three/);
 });
 
@@ -726,18 +726,18 @@ void test("写作卡片复用在途请求和成功结果，失败后允许从头
 });
 
 const cardSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/writing-card.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/writing-card.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*?from .*?;\n/s, "")
   .replaceAll("export function", "function");
 const cardMarkup = await readFile(
-  new URL("../src/modules/home-writing.html", import.meta.url),
+  new URL("../../src/modules/home-writing.html", import.meta.url),
   "utf8",
 );
 const tick = () => new Promise(setImmediate);
 
 const projectsSource = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/home-projects.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/home-projects.ts", import.meta.url), "utf8"),
 ).replace("export function", "function");
 
 function projectsFixture() {

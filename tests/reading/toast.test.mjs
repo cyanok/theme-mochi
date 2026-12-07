@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import { JSDOM } from "jsdom";
 
-import { showToast } from "../src/assets/js/toast.ts";
-import { mountToasts } from "./helpers/toast-fixture.mjs";
+import { showToast } from "../../src/assets/js/toast.ts";
+import { mountToasts } from "../helpers/toast-fixture.mjs";
 
 function fixture(options) {
   const dom = new JSDOM(

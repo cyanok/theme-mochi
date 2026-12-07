@@ -6,13 +6,13 @@ import vm from "node:vm";
 
 import { JSDOM } from "jsdom";
 
-import { highlightCode } from "../src/assets/js/code-highlight.ts";
-import { soundConfirmation } from "../src/assets/js/sound.ts";
-import { showToast } from "../src/assets/js/toast.ts";
-import { mountToasts } from "./helpers/toast-fixture.mjs";
+import { highlightCode } from "../../src/assets/js/code-highlight.ts";
+import { soundConfirmation } from "../../src/assets/js/sound.ts";
+import { showToast } from "../../src/assets/js/toast.ts";
+import { mountToasts } from "../helpers/toast-fixture.mjs";
 
 const sourceCode = stripTypeScriptTypes(
-  await readFile(new URL("../src/assets/js/code-blocks.ts", import.meta.url), "utf8"),
+  await readFile(new URL("../../src/assets/js/code-blocks.ts", import.meta.url), "utf8"),
 )
   .replace(/^import .*;\n/gm, "")
   .replace("export function", "function");
