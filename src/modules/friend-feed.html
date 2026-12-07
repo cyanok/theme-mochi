@@ -1,0 +1,28 @@
+<article th:fragment="entry(item, siteName)" class="feed-entry" th:data-feed-id="${item?.id}">
+  <div class="feed-byline">
+    <span class="feed-avatar" aria-hidden="true">
+      <svg data-mingcute="link-line"></svg>
+      <img
+        width="22"
+        height="22"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        th:attr="src=${item?.authorLogo != null and item.authorLogo.matches('(?i)^(https?://|/).+') ? item.authorLogo : null}"
+      />
+    </span>
+    <span class="feed-source" th:text="${siteName} ?: #{friends.source}"></span>
+    <span class="feed-divider" aria-hidden="true">·</span>
+    <time
+      th:datetime="${item?.publishedAt}"
+      th:text="${item != null ? #temporals.format(item.publishedAt, 'HH:mm') : ''}"
+    ></time>
+  </div>
+  <h3>
+    <a
+      th:attr="href=${item?.url != null and item.url.matches('(?i)^https?://[^/\s?#]+.*') ? item.url : null}"
+      th:text="${item?.title} ?: #{friends.untitled}"
+    ></a>
+  </h3>
+  <p class="feed-excerpt" th:text="${#strings.trim(item?.summary)}"></p>
+</article>

@@ -289,6 +289,10 @@ Links ≥2.5.0 的主题友链页接入 Swup。顶栏和页脚只接管常规打
 
 依据：[Links v2.5.0 分组 Finder](https://github.com/halo-sigs/plugin-links/blob/v2.5.0/src/main/java/run/halo/links/finders/impl/LinkFinderImpl.java)、[Links v2.5.0 LinkRouter](https://github.com/halo-sigs/plugin-links/blob/v2.5.0/src/main/java/run/halo/links/route/LinkRouter.java)。
 
+朋友圈使用 Halo 独立页模板 `page_friends.html`。启用 Links ≥2.5.0 时，首批由 `linkFeedFinder.list({limit:12})` 服务端渲染。有条目才调用一次 `linkFinder.groupBy()`，用资源名匹配友站的显示名。续页只向匿名公共端点 `GET /apis/api.link.halo.run/v1alpha1/linkfeeds` 同时传入 `beforePublishedAt`、`beforeId` 及相同的 `limit`。沿用插件的时间及 ID 倒序和隐藏过滤，使用公开的 `publishedAt` 分日。文章仅展示纯文本标题和摘要，头像取 `authorLogo`，原文取 `url`。历史条目仅记录浏览深度、可见条目 ID 和偏移。
+
+Finder 在公开关闭时也返回空页。主题先显示中性提示，脚本只在首批为空时补查一次；公共端点返回 404 时显示暂未开放，200 空页显示等待更新，失败保留中性提示。续页请求遇到 404 时收起原列表，其他失败允许原位重试。[Links v2.5.0 Finder 契约](https://github.com/halo-sigs/plugin-links/blob/v2.5.0/dev/theme-api.md#linkfeedfinder) · [公共 REST 契约](https://github.com/halo-sigs/plugin-links/blob/v2.5.0/dev/rest-api.md)
+
 ### Moments
 
 列表 /moments 与 /moments/page/{page} 可携带 tag；模型 moments 提供 nextUrl/prevUrl，另有 tags/title。主题不提供标签筛选控件，不改变插件对已有 tag URL 的解释。原生 /moments/{momentName} 路由仍由插件管理，主题的 moment.html 仅将该地址引导回 /moments，不展示独立详情、分享或永久链接操作；不承诺恢复旧详情内的评论定位。主页瞬间预览链接到列表中以资源名标记的条目。

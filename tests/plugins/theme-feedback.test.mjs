@@ -23,11 +23,79 @@ const linksSource = await source("links");
 const momentsSource = await source("moments");
 const messageSource = await source("message");
 const progressSource = await source("browse-progress");
+const friendFeedSource = await source("friend-feed");
 const soundSource = await source("sound");
 const messageTemplate = (
   await readFile(new URL("../../src/page_message.html", import.meta.url), "utf8")
 ).match(/<template data-message-card-template>[\s\S]*?<\/template>/)[0];
 const tick = () => new Promise(setImmediate);
+
+await test("朋友圈按双游标续读，重试保留历史范围，公开关闭时收起文章", async () => {
+  const dom = new JSDOM(
+    `<div data-friend-feed data-next-date="2026-01-01T16:30:00Z" data-next-id="b" data-time-zone="Asia/Shanghai" data-error="失败" data-retry="重试" data-closed="关闭">
+      <p data-feed-notice hidden></p><div data-feed-days><section data-day="2026-01-02"><h2>1月2日</h2><div><article data-feed-id="b"></article></div></section></div>
+      <template data-feed-entry-template><article><span class="feed-source"></span><img><time></time><h3><a></a></h3><p class="feed-excerpt"></p></article></template>
+      <template data-feed-sites><span data-site="garden">林间拾语</span></template><button data-feed-more>更早的文章</button><p data-feed-status></p></div>`,
+    { url: "https://mochi.test/friends", runScripts: "outside-only" },
+  );
+  const { window } = dom;
+  const doc = window.document;
+  const signal = new window.AbortController();
+  const requests = [];
+  window.onPageMount = (mount) => mount(signal.signal);
+  window.history.replaceState({ mochiFriendFeed: { scope: "/friends", depth: 2 } }, "");
+  window.fetch = (url, options) =>
+    new Promise((respond) => requests.push({ url: new URL(url, doc.baseURI), options, respond }));
+  vm.runInContext(`${progressSource}\n${friendFeedSource}`, dom.getInternalVMContext());
+  const button = doc.querySelector("button");
+  const item = {
+    id: "a",
+    linkName: "garden",
+    title: "<em>标题</em>",
+    publishedAt: "2026-01-01T16:30:00Z",
+  };
+  try {
+    assert.deepEqual(Object.fromEntries(requests[0].url.searchParams), {
+      limit: "12",
+      beforePublishedAt: item.publishedAt,
+      beforeId: "b",
+    });
+    assert.equal(requests[0].options.credentials, "omit");
+    requests[0].respond({ ok: false, status: 503 });
+    await tick();
+    assert.equal(button.textContent, "重试");
+    assert.equal(window.history.state.mochiFriendFeed.depth, 2);
+    button.click();
+    assert.equal(requests[1].url.href, requests[0].url.href);
+    requests[1].respond({
+      ok: true,
+      json: async () => ({
+        items: [{ ...item, id: "b" }, item],
+        hasNext: true,
+        nextBeforeId: "a",
+        nextBeforePublishedAt: item.publishedAt,
+      }),
+    });
+    await tick();
+    assert.equal(doc.querySelectorAll("[data-day]").length, 1);
+    assert.equal(doc.querySelectorAll("[data-feed-id]").length, 2);
+    const row = doc.querySelector('[data-feed-id="a"]');
+    assert.equal(row.querySelector("time").textContent, "00:30");
+    assert.equal(row.querySelector(".feed-source").textContent, "林间拾语");
+    assert.equal(row.querySelector("h3").textContent, item.title);
+    assert.equal(row.querySelector("em, a[href], img[src]"), null);
+    button.click();
+    assert.equal(requests[2].url.searchParams.get("beforeId"), "a");
+    requests[2].respond({ status: 404, ok: false });
+    await tick();
+    assert.equal(doc.querySelectorAll("[data-feed-id]").length, 0);
+    assert.equal(doc.querySelector("[data-feed-notice]").textContent, "关闭");
+    assert.equal(button.hidden, true);
+  } finally {
+    signal.abort();
+    window.close();
+  }
+});
 
 await test("HTML Audio 回退在关闭时不加载，共享音轨且跳过未就绪音效", async () => {
   const tracks = [];

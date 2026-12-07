@@ -593,6 +593,7 @@ export function initReadingNavigation(onVisitStart: () => void, onResultsReplace
         if (incoming.querySelector(moments)) await import("./moments");
         if (incoming.querySelector(".links-page[data-reading-links]")) await import("./links");
         if (incoming.querySelector(message)) await import("./message");
+        if (incoming.querySelector("[data-friend-feed]")) await import("./friend-feed");
         if (page.comments) commentMounts.set(visit, await loadOfficialComments(page.comments));
       } catch {
         page = null;

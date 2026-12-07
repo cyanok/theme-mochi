@@ -29,6 +29,9 @@ spec:
       - name: 留言页
         description: 使用评论组件 Next 展示访客便签、对应讨论与留言编辑器。
         file: page_message.html
+      - name: 朋友圈
+        description: 按日期展示链接管理插件公开的友站文章，点击标题即可阅读原文。
+        file: page_friends.html
   license:
     - name: "GPL-3.0"
       url: "https://github.com/cyanok/theme-mochi/blob/main/LICENSE"
